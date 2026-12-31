@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RetailFlow BD</string>
+    <string name="launcher_name">RetailFlow</string>
+    <string name="brand_prefix">RetailFlow </string>
+    <string name="brand_suffix">BD</string>
+
+    <string name="shortcut_dashboard_short">Dashboard</string>
+    <string name="shortcut_dashboard_long">Store Dashboard</string>
+    <string name="shortcut_pos_short">POS</string>
+    <string name="shortcut_pos_long">Open POS Counter</string>
+    <string name="shortcut_inventory_short">Stock</string>
+    <string name="shortcut_inventory_long">Inventory &amp; Stock</string>
+    <string name="shortcut_customers_short">Customers</string>
+    <string name="shortcut_customers_long">Bakir Khata &amp; Customers</string>
+
+    <string name="sync_badge_offline">Offline Mode</string>
+    <string name="sync_badge_online">Backend Ready</string>
+    <string name="offline_title">No Internet Connection</string>
+    <string name="offline_message">Your web and Android data stay automatically synced through the same live store server. Reconnect to sync updates, or open cached data below.</string>
+    <string name="offline_backend_label">Shared server: %1$s</string>
+    <string name="offline_db_label">Live sync DB: %1$s</string>
+    <string name="offline_checking">Checking live backend connection…</string>
+    <string name="offline_reconnected">Connection restored! Opening RetailFlow BD…</string>
+    <string name="offline_still_unreachable">Server is still unreachable. Check Wi-Fi or mobile data and try again.</string>
+    <string name="btn_retry">Reconnect &amp; Sync</string>
+    <string name="btn_open_cached">Open Cached Store</string>
+    <string name="quick_nav_label">Jump to cached screen</string>
+</resources>

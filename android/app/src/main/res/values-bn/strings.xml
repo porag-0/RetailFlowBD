@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RetailFlow BD</string>
+    <string name="launcher_name">RetailFlow</string>
+    <string name="brand_prefix">রিটেইলফ্লো </string>
+    <string name="brand_suffix">BD</string>
+
+    <string name="shortcut_dashboard_short">ড্যাশবোর্ড</string>
+    <string name="shortcut_dashboard_long">দোকানের ড্যাশবোর্ড</string>
+    <string name="shortcut_pos_short">বিক্রয়</string>
+    <string name="shortcut_pos_long">বিক্রয় কাউন্টার খুলুন</string>
+    <string name="shortcut_inventory_short">মজুদ</string>
+    <string name="shortcut_inventory_long">পণ্য ও মজুদ দেখুন</string>
+    <string name="shortcut_customers_short">ক্রেতা</string>
+    <string name="shortcut_customers_long">বাকির খাতা ও ক্রেতা</string>
+
+    <string name="sync_badge_offline">অফলাইন মোড</string>
+    <string name="sync_badge_online">সার্ভার প্রস্তুত</string>
+    <string name="offline_title">ইন্টারনেট সংযোগ নেই</string>
+    <string name="offline_message">আপনার ওয়েব ও অ্যান্ড্রয়েড অ্যাপ একই সার্ভারে যুক্ত থাকায় সব হিসাব স্বয়ংক্রিয়ভাবে সিঙ্ক হয়। আবার যুক্ত হতে চেষ্টা করুন অথবা নিচে থেকে ক্যাশ করা দোকান খুলুন।</string>
+    <string name="offline_backend_label">সংযুক্ত সার্ভার: %1$s</string>
+    <string name="offline_db_label">লাইভ সিঙ্ক ডেটাবেস: %1$s</string>
+    <string name="offline_checking">মূল সার্ভারের সংযোগ যাচাই করা হচ্ছে…</string>
+    <string name="offline_reconnected">সংযোগ ফিরে এসেছে! রিটেইলফ্লো খোলা হচ্ছে…</string>
+    <string name="offline_still_unreachable">এখনও সার্ভারে সংযোগ পাওয়া যায়নি। ওয়াই-ফাই বা মোবাইল ডেটা চালু করে আবার চেষ্টা করুন।</string>
+    <string name="btn_retry">পুনরায় সংযুক্ত করুন</string>
+    <string name="btn_open_cached">ক্যাশ করা দোকান খুলুন</string>
+    <string name="quick_nav_label">দ্রুত স্ক্রিন খুলুন</string>
+</resources>

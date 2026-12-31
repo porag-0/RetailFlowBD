@@ -36,6 +36,7 @@ import {
   normalizeWhatsAppPhone,
   sendWhatsAppReceiptViaApi,
 } from '../lib/whatsapp';
+import { generateReceiptJpgBlob } from '../lib/receiptImage';
 
 interface Props {
   store: RetailStore;
@@ -125,6 +126,15 @@ export function PosPage({ store }: Props) {
   const [lastWaSending, setLastWaSending] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const cartRef = useRef<HTMLDivElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const selectedCustomer = useMemo(
     () => store.customers.find((c) => c.id === customerId) || null,
@@ -153,7 +163,7 @@ export function PosPage({ store }: Props) {
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = store.products.filter((p) => {
-      if (!p.active) return false;
+      if (p.active === false) return false;
       if (categoryFilter !== 'All' && p.category !== categoryFilter) return false;
       if (!q) return true;
       return (
@@ -187,7 +197,13 @@ export function PosPage({ store }: Props) {
 
   const notify = (kind: 'ok' | 'err', text: string) => {
     setToast({ kind, text });
-    window.setTimeout(() => setToast(null), 3500);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      setToast(null);
+    }, 3500);
   };
 
   const displayName = (p: { name: string; nameBn?: string }) =>
@@ -262,7 +278,7 @@ export function PosPage({ store }: Props) {
         (p) => p.sku === weighted.pluCode || p.barcode.includes(weighted.pluCode!)
       );
       if (match) {
-        const qty = weighted.weightKg ?? (weighted.embeddedPrice ? roundMoney(weighted.embeddedPrice / match.sellingPrice) : 1);
+        const qty = weighted.weightKg ?? (weighted.embeddedPrice && match.sellingPrice > 0 ? roundMoney(weighted.embeddedPrice / match.sellingPrice) : 1);
         addProductToCart(match, qty);
         setSearch('');
         notify(
@@ -293,13 +309,14 @@ export function PosPage({ store }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const modalOpen = showCheckout || showTickets || showDisplay || Boolean(completedSale);
       if (e.key === 'F2') {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (e.key === 'F4' && cart.length > 0) {
+      } else if (!modalOpen && e.key === 'F4' && cart.length > 0) {
         e.preventDefault();
         void handleHoldTicket();
-      } else if (e.key === 'F9' && cart.length > 0) {
+      } else if (!modalOpen && e.key === 'F9' && cart.length > 0) {
         e.preventDefault();
         openCheckoutModal();
       }
@@ -323,39 +340,49 @@ export function PosPage({ store }: Props) {
     const label = selectedCustomer
       ? selectedCustomer.name
       : `${isBn ? 'টিকেট' : 'Ticket'} ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-    await store.holdTicket({
-      label,
-      customerId,
-      customerName: selectedCustomer?.name || '',
-      items: cart.map((i) => ({
-        productId: i.productId,
-        name: i.name,
-        nameBn: i.nameBn || '',
-        sku: i.sku,
-        unit: i.unit,
-        qty: i.qty,
-        unitPrice: i.unitPrice,
-        costPrice: i.costPrice,
-        vatRate: i.vatRate,
-        vatInclusive: i.vatInclusive,
-        itemDiscountPct: i.itemDiscountPct,
-        serialNumber: i.serialNumber || '',
-      })),
-      discountPercent: orderDiscountPct,
-    });
-    setCart([]);
-    setOrderDiscountPct(0);
-    setCustomerId('');
-    notify('ok', isBn ? `হোল্ড করা হয়েছে: "${label}"` : `Held "${label}".`);
+    try {
+      await store.holdTicket({
+        label,
+        customerId,
+        customerName: selectedCustomer?.name || '',
+        items: cart.map((i) => ({
+          productId: i.productId,
+          name: i.name,
+          nameBn: i.nameBn || '',
+          sku: i.sku,
+          unit: i.unit,
+          qty: i.qty,
+          unitPrice: i.unitPrice,
+          costPrice: i.costPrice,
+          vatRate: i.vatRate,
+          vatInclusive: i.vatInclusive,
+          itemDiscountPct: i.itemDiscountPct,
+          serialNumber: i.serialNumber || '',
+        })),
+        discountPercent: orderDiscountPct,
+      });
+      setCart([]);
+      setOrderDiscountPct(0);
+      setCustomerId('');
+      notify('ok', isBn ? `হোল্ড করা হয়েছে: "${label}"` : `Held "${label}".`);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : isBn ? 'টিকেট হোল্ড করা যায়নি।' : 'Failed to hold ticket.');
+    }
   };
 
   const resumeTicket = async (tk: Ticket) => {
-    setCart(tk.items);
-    setCustomerId(tk.customerId || '');
-    setOrderDiscountPct(tk.discountPercent || 0);
-    setShowTickets(false);
-    await store.deleteTicket(tk.id);
-    notify('ok', isBn ? `পুনরায় চালু হয়েছে: "${tk.label}"` : `Resumed "${tk.label}".`);
+    try {
+      await store.deleteTicket(tk.id);
+      setCart(tk.items);
+      setCustomerId(tk.customerId || '');
+      const found = store.customers.find((c) => c.id === tk.customerId);
+      setCustomerPhone(found?.phone || '');
+      setOrderDiscountPct(tk.discountPercent || 0);
+      setShowTickets(false);
+      notify('ok', isBn ? `পুনরায় চালু হয়েছে: "${tk.label}"` : `Resumed "${tk.label}".`);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : isBn ? 'টিকেট চালু করা যায়নি।' : 'Failed to resume ticket.');
+    }
   };
 
   const paymentValidation = useMemo(() => {
@@ -440,26 +467,47 @@ export function PosPage({ store }: Props) {
           branch: activeBranch,
           lang,
         });
-        void sendWhatsAppReceiptViaApi({
-          phone: targetWaPhone,
-          message: receiptText,
-          invoiceNo: sale.invoiceNo,
-        }).then((waRes) => {
-          setLastWaSending(false);
-          setLastWaResult(waRes);
-          if (waRes.ok && waRes.mode === 'sent') {
-            notify(
-              'ok',
-              isBn
-                ? `রসিদ হোয়াটসঅ্যাপে পাঠানো হয়েছে (${formatWhatsAppDisplayPhone(targetWaPhone)})`
-                : `Receipt sent to WhatsApp (${formatWhatsAppDisplayPhone(targetWaPhone)})`
-            );
-          } else if (waRes.mode === 'not_configured') {
-            notify('ok', t('waNotConfigured'));
-          } else if (waRes.error) {
-            notify('err', waRes.error);
+        const storeName = activeBranch?.receiptHeader || store.tenant?.name || 'RetailFlow BD';
+        const caption = isBn
+          ? `${storeName} — রসিদ ${sale.invoiceNo} | মোট: ${money(sale.grandTotal)}`
+          : `${storeName} — Receipt ${sale.invoiceNo} | Total: ${money(sale.grandTotal)}`;
+        void (async () => {
+          try {
+            const jpgAsset = await generateReceiptJpgBlob({
+              sale,
+              tenant: store.tenant,
+              branch: activeBranch,
+              lang,
+              paper: '80',
+            });
+            const waRes = await sendWhatsAppReceiptViaApi({
+              phone: targetWaPhone,
+              message: receiptText,
+              caption,
+              imageBase64: jpgAsset.base64,
+              invoiceNo: sale.invoiceNo,
+            });
+            setLastWaResult(waRes);
+            if (waRes.ok && waRes.mode === 'sent') {
+              notify(
+                'ok',
+                isBn
+                  ? `রসিদ JPG হোয়াটসঅ্যাপে পাঠানো হয়েছে (${formatWhatsAppDisplayPhone(targetWaPhone)})`
+                  : `Receipt JPG sent to WhatsApp (${formatWhatsAppDisplayPhone(targetWaPhone)})`
+              );
+            } else if (waRes.mode === 'not_configured') {
+              notify('ok', waRes.note || t('waNotConfigured'));
+            } else if (waRes.error) {
+              notify('err', waRes.error);
+            }
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Failed to generate receipt JPG.';
+            setLastWaResult({ ok: false, mode: 'error', to: targetWaPhone, error: msg });
+            notify('err', msg);
+          } finally {
+            setLastWaSending(false);
           }
-        });
+        })();
       } else {
         setLastWaSending(false);
         notify(
@@ -504,9 +552,14 @@ export function PosPage({ store }: Props) {
             <button
               type="button"
               onClick={() =>
-                void store.syncOfflineQueue().then((r) =>
-                  notify('ok', isBn ? `${num(r.synced)} টি অফলাইন বিল সিঙ্ক হয়েছে।` : `Synced ${r.synced} offline sales.`)
-                )
+                void store
+                  .syncOfflineQueue()
+                  .then((r) =>
+                    notify('ok', isBn ? `${num(r.synced)} টি অফলাইন বিল সিঙ্ক হয়েছে।` : `Synced ${r.synced} offline sales.`)
+                  )
+                  .catch((err) =>
+                    notify('err', err instanceof Error ? err.message : isBn ? 'অফলাইন বিল সিঙ্ক ব্যর্থ হয়েছে।' : 'Failed to sync offline sales.')
+                  )
               }
               className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-orange-400 text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/30 active:scale-95"
             >
@@ -562,6 +615,7 @@ export function PosPage({ store }: Props) {
                 }
               }}
               placeholder={t('posSearchPlaceholder')}
+              aria-label={isBn ? 'পণ্য খুঁজুন বা বারকোড স্ক্যান করুন' : 'Search products or scan barcode'}
               className="w-full pl-10 pr-4 py-3 text-sm rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-[#0F172A]/95 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/35 focus:border-emerald-500"
             />
           </div>
@@ -665,6 +719,7 @@ export function PosPage({ store }: Props) {
                 const found = store.customers.find((c) => c.id === nextId);
                 setCustomerPhone(found?.phone || '');
               }}
+              aria-label={isBn ? 'ক্রেতা নির্বাচন করুন' : 'Select customer'}
               className="w-full px-3 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
             >
               <option value="">{t('walkIn')}</option>
@@ -719,7 +774,7 @@ export function PosPage({ store }: Props) {
                     type="button"
                     onClick={() => setCart((prev) => prev.filter((_, i) => i !== idx))}
                     className="p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg"
-                    aria-label="Remove item"
+                    aria-label={isBn ? 'পণ্য বাদ দিন' : 'Remove item'}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -753,13 +808,15 @@ export function PosPage({ store }: Props) {
                           const otherQty = roundMoney(cart.reduce((s, it, i) => (i !== idx && it.productId === item.productId ? s + it.qty : s), 0));
                           const maxForLine = roundMoney(Math.max(0, totalAvail - otherQty));
                           if (val > maxForLine) {
-                            notify('err', isBn ? `সর্বোচ্চ স্টক আছে ${num(maxForLine)} ${item.unit}` : `Max available stock is ${maxForLine} ${item.unit}.`);
+                            notify('err', isBn ? `সর্বোচ্চ মজুদ আছে ${num(maxForLine)} ${item.unit}` : `Max available stock is ${maxForLine} ${item.unit}.`);
                             setCart((prev) => prev.map((it, i) => (i === idx ? { ...it, qty: maxForLine || it.qty } : it)));
                             return;
                           }
                         }
                         setCart((prev) => prev.map((it, i) => (i === idx ? { ...it, qty: val } : it)));
                       }}
+                      aria-label={isBn ? `${displayName(item)} এর পরিমাণ` : `Quantity for ${item.name}`}
+                      title={isBn ? 'পণ্যের পরিমাণ' : 'Item quantity'}
                       className="w-14 text-center text-xs font-mono font-bold tabular-nums py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
                     />
                     <button
@@ -793,8 +850,9 @@ export function PosPage({ store }: Props) {
                         const val = Math.max(0, Math.min(100, Number(e.target.value) || 0));
                         setCart((prev) => prev.map((it, i) => (i === idx ? { ...it, itemDiscountPct: val } : it)));
                       }}
+                      aria-label={isBn ? `${displayName(item)} এর ছাড় শতাংশ` : `Discount percent for ${item.name}`}
                       className="w-12 text-right text-[11px] font-mono py-1.5 px-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
-                      title={t('discount')}
+                      title={isBn ? 'এই পণ্যে ছাড় (%)' : 'Item discount (%)'}
                     />
                     <span className="text-[11px] text-slate-400">%</span>
                     <span className="font-mono tabular-nums text-sm font-bold text-emerald-700 dark:text-emerald-400 min-w-[68px] text-right">
@@ -820,6 +878,8 @@ export function PosPage({ store }: Props) {
                 max="100"
                 value={orderDiscountPct}
                 onChange={(e) => setOrderDiscountPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))}
+                aria-label={t('orderDiscountPct')}
+                placeholder="0"
                 className="w-16 text-right font-mono text-xs px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-transparent"
               />
             </div>
@@ -929,10 +989,16 @@ export function PosPage({ store }: Props) {
             </div>
 
             <div className="space-y-2">
+              <div className="grid grid-cols-12 gap-2 px-1 text-[11px] font-medium text-slate-500">
+                <span className="col-span-4">{isBn ? 'পরিশোধের মাধ্যম' : 'Method'}</span>
+                <span className="col-span-4">{isBn ? 'টাকার পরিমাণ (৳)' : 'Amount (৳)'}</span>
+                <span className="col-span-4">{isBn ? 'লেনদেন নং (TrxID)' : 'TrxID (optional)'}</span>
+              </div>
               {tenders.map((row, idx) => (
                 <div key={idx} className="grid grid-cols-12 gap-2 items-center">
                   <select
                     value={row.method}
+                    aria-label={isBn ? 'পরিশোধের মাধ্যম' : 'Payment method'}
                     onChange={(e) =>
                       setTenders((prev) =>
                         prev.map((item, i) => (i === idx ? { ...item, method: e.target.value as PaymentMethod } : item))
@@ -948,6 +1014,7 @@ export function PosPage({ store }: Props) {
                     type="number"
                     step="0.01"
                     min="0"
+                    aria-label={isBn ? 'টাকার পরিমাণ' : 'Payment amount'}
                     placeholder={isBn ? 'টাকা' : 'Amount'}
                     value={row.amount}
                     onChange={(e) =>
@@ -959,7 +1026,8 @@ export function PosPage({ store }: Props) {
                   />
                   <input
                     type="text"
-                    placeholder="TrxID"
+                    aria-label={isBn ? 'লেনদেন নং (TrxID)' : 'Transaction ID'}
+                    placeholder={isBn ? 'TrxID' : 'TrxID'}
                     value={row.reference}
                     onChange={(e) =>
                       setTenders((prev) =>
@@ -970,6 +1038,7 @@ export function PosPage({ store }: Props) {
                   />
                   <button
                     type="button"
+                    aria-label={isBn ? 'সারিটি বাদ দিন' : 'Remove payment row'}
                     onClick={() => setTenders((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev))}
                     className="col-span-1 text-slate-400 hover:text-rose-500 flex justify-center"
                   >
@@ -1084,7 +1153,11 @@ export function PosPage({ store }: Props) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void store.deleteTicket(tk.id)}
+                      onClick={() =>
+                        void store.deleteTicket(tk.id).catch((err) =>
+                          notify('err', err instanceof Error ? err.message : isBn ? 'টিকেট মুছে ফেলা যায়নি।' : 'Failed to delete ticket.')
+                        )
+                      }
                       className="p-1.5 text-slate-400 hover:text-rose-500"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

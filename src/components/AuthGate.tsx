@@ -265,6 +265,7 @@ export function AuthGate({
                     type="text"
                     value={branchName}
                     onChange={(e) => setBranchName(e.target.value)}
+                    placeholder={lang === 'bn' ? 'যেমন: ঢাকা প্রধান শাখা' : 'e.g. Dhaka Main Branch'}
                     className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500"
                   />
                 </div>
@@ -306,6 +307,7 @@ export function AuthGate({
                     step="0.5"
                     value={vatDefaultRate}
                     onChange={(e) => setVatDefaultRate(e.target.value)}
+                    placeholder={lang === 'bn' ? 'যেমন: ৫' : 'e.g. 5'}
                     className="w-full px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500"
                   />
                 </div>
@@ -319,6 +321,7 @@ export function AuthGate({
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
+                  placeholder={lang === 'bn' ? 'যেমন: মিরপুর-১০, ঢাকা' : 'e.g. Mirpur-10, Dhaka'}
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500"
                 />
               </div>

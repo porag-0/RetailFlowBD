@@ -512,8 +512,12 @@ function getWhatsAppConfig() {
   const rawVersion = (process.env.WHATSAPP_GRAPH_VERSION || 'v21.0').trim();
   const graphVersion = /^v\d{2}\.\d+$/.test(rawVersion) ? rawVersion : 'v21.0';
   const phoneIdValid = /^\d{8,20}$/.test(phoneNumberId);
+  const missing: string[] = [];
+  if (!token) missing.push('WHATSAPP_ACCESS_TOKEN');
+  if (!phoneNumberId || !phoneIdValid) missing.push('WHATSAPP_PHONE_NUMBER_ID');
   return {
     configured: Boolean(token && phoneIdValid),
+    missing,
     token,
     phoneNumberId,
     graphVersion,
@@ -522,14 +526,26 @@ function getWhatsAppConfig() {
 
 app.get('/api/integrations/whatsapp/status', (_req: Request, res: Response) => {
   const cfg = getWhatsAppConfig();
-  res.json({ configured: cfg.configured });
+  res.json({ configured: cfg.configured, missing: cfg.missing });
 });
 
 const whatsappReceiptSchema = z.object({
   to: z.string().trim().min(8).max(24),
   message: z.string().trim().min(4).max(3800),
+  caption: z.string().trim().max(1000).optional(),
+  imageBase64: z.string().max(6_500_000).optional(),
   invoiceNo: z.string().trim().max(64).optional(),
 });
+
+function parseValidJpegBuffer(rawBase64: string): Buffer | null {
+  const stripped = rawBase64.replace(/^data:image\/jpeg;base64,/i, '').trim();
+  if (!stripped) return null;
+  const buf = Buffer.from(stripped, 'base64');
+  // Verify JPEG magic bytes (FF D8 FF) and sensible bounds (1 KB - 4.5 MB)
+  if (buf.length < 1024 || buf.length > 4.5 * 1024 * 1024) return null;
+  if (buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) return null;
+  return buf;
+}
 
 app.post('/api/integrations/whatsapp/send-receipt', async (req: Request, res: Response) => {
   const caller = await verifyFirebaseBearer(req);
@@ -555,35 +571,88 @@ app.post('/api/integrations/whatsapp/send-receipt', async (req: Request, res: Re
     return;
   }
 
+  let jpegBuffer: Buffer | null = null;
+  if (parsed.data.imageBase64) {
+    jpegBuffer = parseValidJpegBuffer(parsed.data.imageBase64);
+    if (!jpegBuffer) {
+      res.status(400).json({ ok: false, mode: 'error', error: 'Invalid receipt JPG image data.' });
+      return;
+    }
+  }
+
   const cfg = getWhatsAppConfig();
   if (!cfg.configured) {
     res.json({
       ok: false,
       mode: 'not_configured',
       to: normalizedTo,
-      note: 'Set WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Settings > Secrets to enable automatic background delivery.',
+      missing: cfg.missing,
+      note: `Missing ${cfg.missing.join(' and ')} in Settings > Secrets. Add your Meta WhatsApp Business Cloud API credentials for automatic background JPG delivery, or use Share JPG / Download JPG right now.`,
     });
     return;
   }
 
   try {
+    let mediaId = '';
+    if (jpegBuffer) {
+      const safeFile = `${(parsed.data.invoiceNo || 'receipt').replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`;
+      const formData = new FormData();
+      formData.append('messaging_product', 'whatsapp');
+      formData.append('type', 'image/jpeg');
+      formData.append('file', new Blob([new Uint8Array(jpegBuffer)], { type: 'image/jpeg' }), safeFile);
+
+      const mediaEndpoint = `https://graph.facebook.com/${cfg.graphVersion}/${cfg.phoneNumberId}/media`;
+      const mediaRes = await fetch(mediaEndpoint, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${cfg.token}`,
+        },
+        body: formData,
+        signal: AbortSignal.timeout(25_000),
+      });
+      const mediaPayload = (await mediaRes.json()) as { id?: string; error?: { message?: string } };
+      if (!mediaRes.ok || !mediaPayload.id) {
+        res.status(502).json({
+          ok: false,
+          mode: 'error',
+          to: normalizedTo,
+          error: mediaPayload.error?.message || `WhatsApp media upload returned ${mediaRes.status}`,
+        });
+        return;
+      }
+      mediaId = mediaPayload.id;
+    }
+
     const endpoint = `https://graph.facebook.com/${cfg.graphVersion}/${cfg.phoneNumberId}/messages`;
+    const messageBody = mediaId
+      ? {
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: normalizedTo,
+          type: 'image',
+          image: {
+            id: mediaId,
+            caption: (parsed.data.caption || `Receipt ${parsed.data.invoiceNo || ''}`).slice(0, 1000),
+          },
+        }
+      : {
+          messaging_product: 'whatsapp',
+          recipient_type: 'individual',
+          to: normalizedTo,
+          type: 'text',
+          text: {
+            preview_url: false,
+            body: parsed.data.message,
+          },
+        };
+
     const metaRes = await fetch(endpoint, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${cfg.token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        recipient_type: 'individual',
-        to: normalizedTo,
-        type: 'text',
-        text: {
-          preview_url: false,
-          body: parsed.data.message,
-        },
-      }),
+      body: JSON.stringify(messageBody),
       signal: AbortSignal.timeout(20_000),
     });
 
@@ -605,7 +674,9 @@ app.post('/api/integrations/whatsapp/send-receipt', async (req: Request, res: Re
     res.json({
       ok: true,
       mode: 'sent',
+      format: mediaId ? 'image' : 'text',
       to: normalizedTo,
+      mediaId: mediaId || undefined,
       messageId: payload.messages?.[0]?.id || '',
     });
   } catch (err) {
@@ -705,6 +776,25 @@ app.use((err: Error & { status?: number; type?: string }, _req: Request, res: Re
   res.status(500).json({ error: 'Internal server error.' });
 });
 
+// Serve Digital Asset Links in both dev and production modes for full-screen TWA verification
+app.get('/.well-known/assetlinks.json', (_req: Request, res: Response) => {
+  const candidates = [
+    path.resolve(process.cwd(), 'dist', '.well-known', 'assetlinks.json'),
+    path.resolve(process.cwd(), 'public', '.well-known', 'assetlinks.json'),
+  ];
+  const found = candidates.find((p) => fs.existsSync(p));
+  if (found) {
+    res.type('application/json').sendFile(found);
+  } else {
+    res.status(404).json({ error: 'Digital Asset Links not configured yet.' });
+  }
+});
+
+// Return clean JSON 404 for unmatched /api routes instead of SPA HTML fallback
+app.use('/api', (_req: Request, res: Response) => {
+  res.status(404).json({ error: 'API endpoint not found.' });
+});
+
 // Vite middleware (dev) or static dist serving (production)
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
@@ -726,6 +816,10 @@ async function startServer() {
                   .replace(
                     'wsTransport.send(data);',
                     '/* HMR WebSocket disabled in proxy preview */'
+                  )
+                  .replace(
+                    'else throw new SendBeforeConnectError("send was called before connect");',
+                    'else return;'
                   );
                 return patched === code ? null : { code: patched, map: null };
               },
@@ -741,14 +835,6 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    const assetLinksPath = path.join(distPath, '.well-known', 'assetlinks.json');
-    app.get('/.well-known/assetlinks.json', (_req, res) => {
-      if (fs.existsSync(assetLinksPath)) {
-        res.type('application/json').sendFile(assetLinksPath);
-      } else {
-        res.status(404).json({ error: 'Digital Asset Links not configured yet.' });
-      }
-    });
     if (fs.existsSync(distPath)) {
       app.use(express.static(distPath));
       app.get('*', (_req, res) => {

@@ -267,11 +267,17 @@ export function AccountingPage({ store }: Props) {
                 ))}
               </select>
             </div>
-            <input required type="number" step="0.01" min="0.01" placeholder={isBn ? 'টাকার পরিমাণ (৳)' : 'Amount (৳)'} value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input required placeholder={isBn ? 'বিবরণ (যেমন: বিদ্যুৎ বিল)' : 'Memo (e.g., Shop electricity bill Dec)'} value={memo} onChange={(e) => setMemo(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'টাকার পরিমাণ (৳) *' : 'Amount (৳) *'}</label>
+              <input required type="number" step="0.01" min="0.01" placeholder={isBn ? 'যেমন: 1500' : 'e.g. 1500'} value={amount} onChange={(e) => setAmount(e.target.value)} className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'খরচের বিবরণ *' : 'Expense Memo / Note *'}</label>
+              <input required placeholder={isBn ? 'যেমন: ডিসেম্বরের বিদ্যুৎ বিল' : 'e.g. Shop electricity bill Dec'} value={memo} onChange={(e) => setMemo(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowExpense(false)} className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
-              <button type="submit" className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white">{t('postJournalBtn')}</button>
+              <button type="submit" disabled={busy} className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white disabled:opacity-50">{t('postJournalBtn')}</button>
             </div>
           </form>
         </div>

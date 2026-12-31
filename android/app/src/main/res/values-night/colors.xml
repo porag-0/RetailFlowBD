@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Canvas & surface tokens matching .dark .rf-canvas -->
+    <color name="canvas_bg">#0B101B</color>
+    <color name="canvas_glow_orange">#1C1520</color>
+    <color name="canvas_glow_indigo">#131A2D</color>
+    <color name="surface_card">#0F172A</color>
+    <color name="surface_header">#E60F172A</color>
+    <color name="surface_muted">#1E293B</color>
+    <color name="surface_warm">#0F172A</color>
+    <color name="border_subtle">#1E293B</color>
+    <color name="border_brand">#7C2D12</color>
+
+    <!-- Text tokens -->
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#CBD5E1</color>
+    <color name="text_muted">#94A3B8</color>
+
+    <!-- Soft tints tuned for dark slate surface -->
+    <color name="brand_soft">#2B1910</color>
+    <color name="accent_emerald_soft">#0D2820</color>
+    <color name="accent_emerald_text">#6EE7B7</color>
+    <color name="accent_indigo_soft">#1B2040</color>
+    <color name="accent_amber_soft">#2B1E0D</color>
+    <color name="accent_amber_text">#FCD34D</color>
+    <color name="accent_rose_soft">#2C1219</color>
+    <color name="accent_rose_text">#FDA4AF</color>
+</resources>

@@ -70,7 +70,7 @@ export function CustomersPage({ store }: Props) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ method: collectMethod, trxId: collectRef }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not validate TrxID.');
       setRefCheckMsg(data.note || null);
     } catch (err) {
@@ -227,32 +227,53 @@ export function CustomersPage({ store }: Props) {
               <h2 className="font-display text-base font-bold">{t('addCustomer')}</h2>
               <button type="button" onClick={() => setShowAdd(false)} className="p-1.5 text-neutral-500"><X className="w-4 h-4" /></button>
             </div>
-            <input required placeholder={isBn ? 'পূর্ণ নাম *' : 'Full Name *'} value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input required placeholder={isBn ? 'মোবাইল নম্বর (01XXXXXXXXX) *' : 'Mobile Number (01XXXXXXXXX) *'} value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input type="email" placeholder={isBn ? 'ইমেইল (ঐচ্ছিক)' : 'Email (optional)'} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'ক্রেতার পূর্ণ নাম *' : 'Full Name *'}</label>
+              <input required placeholder={isBn ? 'যেমন: মো. করিম হোসেন' : 'e.g. Md. Karim Hossain'} value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'মোবাইল নম্বর *' : 'Mobile Number *'}</label>
+              <input required placeholder={isBn ? 'যেমন: 017XXXXXXXX' : 'e.g. 017XXXXXXXX'} value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'ইমেইল (ঐচ্ছিক)' : 'Email (optional)'}</label>
+              <input type="email" placeholder={isBn ? 'যেমন: karim@example.com' : 'e.g. karim@example.com'} value={email} onChange={(e) => setEmail(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
             <div className="grid grid-cols-3 gap-2">
-              <select value={segment} onChange={(e) => setSegment(e.target.value as Customer['segment'])} className="px-2 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
-                <option value="regular">{isBn ? 'নিয়মিত' : 'Regular'}</option>
-                <option value="vip">{isBn ? 'ভিআইপি' : 'VIP'}</option>
-                <option value="wholesale">{isBn ? 'পাইকারি' : 'Wholesale'}</option>
-                <option value="online">{isBn ? 'অনলাইন' : 'Online'}</option>
-              </select>
-              <select value={tier} onChange={(e) => setTier(e.target.value as Customer['tier'])} className="px-2 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
-                <option value="bronze">Bronze</option>
-                <option value="silver">Silver</option>
-                <option value="gold">Gold</option>
-                <option value="platinum">Platinum</option>
-              </select>
-              <input type="number" placeholder={isBn ? 'সীমা' : 'Credit Limit'} value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} className="px-2 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+              <div>
+                <label className="block text-neutral-500 mb-1">{isBn ? 'ক্রেতার ধরন' : 'Segment'}</label>
+                <select value={segment} onChange={(e) => setSegment(e.target.value as Customer['segment'])} className="w-full px-2 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
+                  <option value="regular">{isBn ? 'নিয়মিত' : 'Regular'}</option>
+                  <option value="vip">{isBn ? 'ভিআইপি' : 'VIP'}</option>
+                  <option value="wholesale">{isBn ? 'পাইকারি' : 'Wholesale'}</option>
+                  <option value="online">{isBn ? 'অনলাইন' : 'Online'}</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-neutral-500 mb-1">{isBn ? 'স্তর' : 'Tier'}</label>
+                <select value={tier} onChange={(e) => setTier(e.target.value as Customer['tier'])} className="w-full px-2 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
+                  <option value="bronze">{isBn ? 'ব্রোঞ্জ' : 'Bronze'}</option>
+                  <option value="silver">{isBn ? 'সিলভার' : 'Silver'}</option>
+                  <option value="gold">{isBn ? 'গোল্ড' : 'Gold'}</option>
+                  <option value="platinum">{isBn ? 'প্ল্যাটিনাম' : 'Platinum'}</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-neutral-500 mb-1">{isBn ? 'বাকির সীমা (৳)' : 'Credit Limit (৳)'}</label>
+                <input type="number" placeholder="10000" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} className="w-full px-2 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+              </div>
             </div>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
               {isBn ? 'বাকির তাগাদা SMS/WhatsApp পাঠানোর সম্মতি আছে' : 'Customer consented to SMS/WhatsApp due reminders'}
             </label>
-            <input placeholder={t('note')} value={note} onChange={(e) => setNote(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            <div>
+              <label className="block text-neutral-500 mb-1">{t('note')}</label>
+              <input placeholder={isBn ? 'যেমন: ঠিকানা বা বিশেষ তথ্য' : 'e.g. Address or special note'} value={note} onChange={(e) => setNote(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowAdd(false)} className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
-              <button type="submit" className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white">{t('save')}</button>
+              <button type="submit" disabled={busy} className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white disabled:opacity-50">{t('save')}</button>
             </div>
           </form>
         </div>
@@ -267,27 +288,36 @@ export function CustomersPage({ store }: Props) {
               <span className="font-mono font-semibold text-amber-600">{money(collectCust.balanceDue, true)}</span>
             </p>
             <div className="grid grid-cols-2 gap-2">
-              <select value={collectMethod} onChange={(e) => setCollectMethod(e.target.value as PaymentMethod)} className="px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
-                <option value="bkash">{isBn ? 'বিকাশ' : 'bKash'}</option>
-                <option value="nagad">{isBn ? 'নগদ' : 'Nagad'}</option>
-                <option value="rocket">{isBn ? 'রকেট' : 'Rocket'}</option>
-                <option value="cash">{isBn ? 'ক্যাশ' : 'Cash'}</option>
-                <option value="bank">{isBn ? 'ব্যাংক' : 'Bank'}</option>
-              </select>
-              <input type="number" step="0.01" value={collectAmt} onChange={(e) => setCollectAmt(e.target.value)} className="px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+              <div>
+                <label className="block text-neutral-500 mb-1">{isBn ? 'আদায়ের মাধ্যম' : 'Payment Method'}</label>
+                <select value={collectMethod} onChange={(e) => setCollectMethod(e.target.value as PaymentMethod)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
+                  <option value="bkash">{isBn ? 'বিকাশ' : 'bKash'}</option>
+                  <option value="nagad">{isBn ? 'নগদ অ্যাপ' : 'Nagad'}</option>
+                  <option value="rocket">{isBn ? 'রকেট' : 'Rocket'}</option>
+                  <option value="cash">{isBn ? 'নগদ টাকা' : 'Cash'}</option>
+                  <option value="bank">{isBn ? 'ব্যাংক' : 'Bank'}</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-neutral-500 mb-1">{isBn ? 'আদায়ের পরিমাণ (৳)' : 'Amount Received (৳)'}</label>
+                <input type="number" step="0.01" min="0.01" placeholder={isBn ? 'টাকার পরিমাণ' : 'Amount'} value={collectAmt} onChange={(e) => setCollectAmt(e.target.value)} className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+              </div>
             </div>
-            <div className="flex gap-2">
-              <input placeholder={isBn ? 'TrxID / রেফারেন্স' : 'TrxID / Reference'} value={collectRef} onChange={(e) => setCollectRef(e.target.value)} className="flex-1 px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-              {['bkash', 'nagad', 'rocket'].includes(collectMethod) && (
-                <button type="button" onClick={() => void verifyTrxFormat()} className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">
-                  {isBn ? 'যাচাই করুন' : 'Check Format'}
-                </button>
-              )}
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'লেনদেন নং (TrxID) / রেফারেন্স' : 'TrxID / Reference'}</label>
+              <div className="flex gap-2">
+                <input placeholder={isBn ? 'যেমন: AB12CD34EF' : 'e.g. AB12CD34EF'} value={collectRef} onChange={(e) => setCollectRef(e.target.value)} className="flex-1 px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                {['bkash', 'nagad', 'rocket'].includes(collectMethod) && (
+                  <button type="button" onClick={() => void verifyTrxFormat()} className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">
+                    {isBn ? 'যাচাই করুন' : 'Check Format'}
+                  </button>
+                )}
+              </div>
             </div>
             {refCheckMsg && <div className="p-2.5 rounded-xl bg-neutral-50 dark:bg-[#111315] text-neutral-600 dark:text-neutral-300">{refCheckMsg}</div>}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setCollectCust(null)} className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
-              <button type="button" onClick={() => void handleCollect()} className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white">{t('postReceiptJournal')}</button>
+              <button type="button" disabled={busy} onClick={() => void handleCollect()} className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white disabled:opacity-50">{t('postReceiptJournal')}</button>
             </div>
           </div>
         </div>

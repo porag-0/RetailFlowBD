@@ -122,6 +122,8 @@ export function ShiftsPage({ store }: Props) {
                 <label className="block text-xs text-neutral-500 mb-1">{t('openingFloat')}</label>
                 <input
                   type="number"
+                  min="0"
+                  placeholder={isBn ? 'যেমন: 2000' : 'e.g. 2000'}
                   value={openingCash}
                   onChange={(e) => setOpeningCash(e.target.value)}
                   className="w-36 px-3 py-2.5 text-sm font-mono tabular-nums rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
@@ -164,22 +166,29 @@ export function ShiftsPage({ store }: Props) {
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4 pt-4 border-t border-neutral-200 dark:border-neutral-800">
+            <div className="grid md:grid-cols-2 gap-4 pt-4 border-t border-neutral-200 dark:border-neutral-800 text-xs">
               <div className="flex flex-wrap items-end gap-2">
-                <input
-                  type="number"
-                  placeholder={isBn ? 'টাকা' : 'Amount'}
-                  value={cashMoveAmt}
-                  onChange={(e) => setCashMoveAmt(e.target.value)}
-                  className="w-28 px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-                />
-                <input
-                  type="text"
-                  placeholder={isBn ? 'কারণ (চা / ব্যাংক জমা)' : 'Reason (e.g., Tea / Bank drop)'}
-                  value={cashMoveNote}
-                  onChange={(e) => setCashMoveNote(e.target.value)}
-                  className="flex-1 min-w-[140px] px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-                />
+                <div>
+                  <label className="block text-neutral-500 mb-1">{isBn ? 'টাকার পরিমাণ (৳)' : 'Amount (৳)'}</label>
+                  <input
+                    type="number"
+                    min="0.01"
+                    placeholder={isBn ? 'যেমন: 500' : 'e.g. 500'}
+                    value={cashMoveAmt}
+                    onChange={(e) => setCashMoveAmt(e.target.value)}
+                    className="w-28 px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+                  />
+                </div>
+                <div className="flex-1 min-w-[140px]">
+                  <label className="block text-neutral-500 mb-1">{isBn ? 'জমা/উত্তোলনের কারণ' : 'Reason'}</label>
+                  <input
+                    type="text"
+                    placeholder={isBn ? 'যেমন: চা / ব্যাংক জমা' : 'e.g. Tea / Bank drop'}
+                    value={cashMoveNote}
+                    onChange={(e) => setCashMoveNote(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={busy}
@@ -199,20 +208,27 @@ export function ShiftsPage({ store }: Props) {
               </div>
 
               <div className="flex flex-wrap items-end gap-2">
-                <input
-                  type="number"
-                  placeholder={isBn ? 'গণনাকৃত ক্যাশ (৳)' : 'Counted cash (৳)'}
-                  value={countedCash}
-                  onChange={(e) => setCountedCash(e.target.value)}
-                  className="w-36 px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-                />
-                <input
-                  type="text"
-                  placeholder={isBn ? 'সমাপনী নোট' : 'Closing note'}
-                  value={closeNote}
-                  onChange={(e) => setCloseNote(e.target.value)}
-                  className="flex-1 min-w-[120px] px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-                />
+                <div>
+                  <label className="block text-neutral-500 mb-1">{isBn ? 'গণনা করা ক্যাশ (৳)' : 'Counted Cash (৳)'}</label>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder={isBn ? 'ড্রয়ারের টাকা' : 'Cash in drawer'}
+                    value={countedCash}
+                    onChange={(e) => setCountedCash(e.target.value)}
+                    className="w-36 px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+                  />
+                </div>
+                <div className="flex-1 min-w-[120px]">
+                  <label className="block text-neutral-500 mb-1">{isBn ? 'সমাপনী নোট' : 'Closing Note'}</label>
+                  <input
+                    type="text"
+                    placeholder={isBn ? 'ঐচ্ছিক মন্তব্য' : 'Optional note'}
+                    value={closeNote}
+                    onChange={(e) => setCloseNote(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+                  />
+                </div>
                 <button
                   type="button"
                   disabled={busy}
@@ -363,6 +379,7 @@ export function ShiftsPage({ store }: Props) {
               <label className="block text-xs text-neutral-500 mb-1">{isBn ? 'কারণ' : 'Reason'}</label>
               <input
                 type="text"
+                placeholder={isBn ? 'যেমন: পণ্য নষ্ট বা ভুল আইটেম' : 'e.g. Damaged or wrong item'}
                 value={retReason}
                 onChange={(e) => setRetReason(e.target.value)}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
@@ -375,11 +392,11 @@ export function ShiftsPage({ store }: Props) {
                 onChange={(e) => setRetMethod(e.target.value as PaymentMethod | 'store_credit')}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
               >
-                <option value="cash">{isBn ? 'ক্যাশ' : 'Cash'}</option>
+                <option value="cash">{isBn ? 'নগদ টাকা' : 'Cash'}</option>
                 <option value="bkash">{isBn ? 'বিকাশ' : 'bKash'}</option>
-                <option value="nagad">{isBn ? 'নগদ' : 'Nagad'}</option>
+                <option value="nagad">{isBn ? 'নগদ অ্যাপ' : 'Nagad'}</option>
                 <option value="bank">{isBn ? 'ব্যাংক' : 'Bank'}</option>
-                <option value="store_credit">{isBn ? 'স্টোর ক্রেডিট (বাকির খাতা)' : 'Store Credit (Bakir Khata)'}</option>
+                <option value="store_credit">{isBn ? 'বাকির খাতায় সমন্বয়' : 'Store Credit (Bakir Khata)'}</option>
               </select>
             </div>
             <label className="flex items-center gap-2 text-xs">

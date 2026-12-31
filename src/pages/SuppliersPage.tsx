@@ -66,7 +66,14 @@ export function SuppliersPage({ store }: Props) {
     e.preventDefault();
     const supp = store.suppliers.find((s) => s.id === poSuppId);
     const prod = store.products.find((p) => p.id === poProdId);
-    if (!supp || !prod) return;
+    if (!supp || !prod) {
+      setErrorMsg(
+        isBn
+          ? 'ক্রয় আদেশ তৈরির আগে কমপক্ষে একজন সরবরাহকারী ও একটি পণ্য যোগ করুন।'
+          : 'Add at least one supplier and one product before creating a purchase order.'
+      );
+      return;
+    }
     setErrorMsg(null);
     setBusy(true);
     try {
@@ -259,14 +266,29 @@ export function SuppliersPage({ store }: Props) {
               <h3 className="font-display text-base font-bold">{t('addSupplier').replace('+ ', '')}</h3>
               <button type="button" onClick={() => setShowAddSupp(false)}><X className="w-4 h-4" /></button>
             </div>
-            <input required placeholder={isBn ? 'কোম্পানির নাম *' : 'Company Name *'} value={company} onChange={(e) => setCompany(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input required placeholder={isBn ? 'প্রতিনিধির নাম *' : 'Contact Person *'} value={suppName} onChange={(e) => setSuppName(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input required placeholder={isBn ? 'মোবাইল নম্বর *' : 'Phone *'} value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input placeholder={t('address')} value={address} onChange={(e) => setAddress(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input type="number" placeholder={isBn ? 'ডেলিভারি সময় (দিন)' : 'Lead Time (days)'} value={leadTimeDays} onChange={(e) => setLeadTimeDays(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'প্রতিষ্ঠানের নাম *' : 'Company Name *'}</label>
+              <input required placeholder={isBn ? 'যেমন: মেসার্স করিম ট্রেডার্স' : 'e.g. M/S Karim Traders'} value={company} onChange={(e) => setCompany(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'প্রতিনিধির নাম *' : 'Contact Person *'}</label>
+              <input required placeholder={isBn ? 'যেমন: মো. হাসান' : 'e.g. Md. Hasan'} value={suppName} onChange={(e) => setSuppName(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'মোবাইল নম্বর *' : 'Phone *'}</label>
+              <input required placeholder="017XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{t('address')}</label>
+              <input placeholder={isBn ? 'যেমন: মৌলভীবাজার, ঢাকা' : 'e.g. Moulvibazar, Dhaka'} value={address} onChange={(e) => setAddress(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'ডেলিভারি সময় (দিন)' : 'Lead Time (days)'}</label>
+              <input type="number" placeholder="3" value={leadTimeDays} onChange={(e) => setLeadTimeDays(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowAddSupp(false)} className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
-              <button type="submit" className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white">{t('save')}</button>
+              <button type="submit" disabled={busy} className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white disabled:opacity-50">{t('save')}</button>
             </div>
           </form>
         </div>
@@ -279,25 +301,43 @@ export function SuppliersPage({ store }: Props) {
               <h3 className="font-display text-base font-bold">{t('newPo')}</h3>
               <button type="button" onClick={() => setShowCreatePo(false)}><X className="w-4 h-4" /></button>
             </div>
-            <select required value={poSuppId} onChange={(e) => setPoSuppId(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
-              {store.suppliers.map((s) => <option key={s.id} value={s.id}>{s.company || s.name}</option>)}
-            </select>
-            <select required value={poProdId} onChange={(e) => {
-              setPoProdId(e.target.value);
-              const pr = store.products.find((p) => p.id === e.target.value);
-              if (pr) setPoCost(String(pr.costPrice));
-            }} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
-              {store.products.map((p) => <option key={p.id} value={p.id}>{isBn && p.nameBn ? p.nameBn : p.name}</option>)}
-            </select>
-            <div className="grid grid-cols-3 gap-2">
-              <input type="number" min="1" placeholder={t('qty')} value={poQty} onChange={(e) => setPoQty(e.target.value)} className="px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-              <input type="number" step="0.01" placeholder={t('costCol')} value={poCost} onChange={(e) => setPoCost(e.target.value)} className="px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-              <input type="number" step="0.01" placeholder={isBn ? 'ভাড়া/খরচ' : 'Landed Cost'} value={poLanded} onChange={(e) => setPoLanded(e.target.value)} className="px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'সরবরাহকারী নির্বাচন করুন *' : 'Supplier *'}</label>
+              <select required value={poSuppId} onChange={(e) => setPoSuppId(e.target.value)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
+                {store.suppliers.map((s) => <option key={s.id} value={s.id}>{s.company || s.name}</option>)}
+              </select>
             </div>
-            <input type="date" value={poDate} onChange={(e) => setPoDate(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'পণ্য নির্বাচন করুন *' : 'Product *'}</label>
+              <select required value={poProdId} onChange={(e) => {
+                setPoProdId(e.target.value);
+                const pr = store.products.find((p) => p.id === e.target.value);
+                if (pr) setPoCost(String(pr.costPrice));
+              }} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
+                {store.products.map((p) => <option key={p.id} value={p.id}>{isBn && p.nameBn ? p.nameBn : p.name}</option>)}
+              </select>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <div>
+                <label className="block text-neutral-500 mb-1">{t('qty')}</label>
+                <input type="number" min="1" placeholder="20" value={poQty} onChange={(e) => setPoQty(e.target.value)} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+              </div>
+              <div>
+                <label className="block text-neutral-500 mb-1">{isBn ? 'একক ক্রয়মূল্য (৳)' : 'Unit Cost (৳)'}</label>
+                <input type="number" step="0.01" placeholder="100" value={poCost} onChange={(e) => setPoCost(e.target.value)} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+              </div>
+              <div>
+                <label className="block text-neutral-500 mb-1">{isBn ? 'ভাড়া/খরচ (৳)' : 'Landed Cost (৳)'}</label>
+                <input type="number" step="0.01" placeholder="0" value={poLanded} onChange={(e) => setPoLanded(e.target.value)} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+              </div>
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'পণ্য পাওয়ার সম্ভাব্য তারিখ' : 'Expected Delivery Date'}</label>
+              <input type="date" value={poDate} onChange={(e) => setPoDate(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowCreatePo(false)} className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
-              <button type="submit" className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white">{t('newPo')}</button>
+              <button type="submit" disabled={busy} className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white disabled:opacity-50">{t('newPo')}</button>
             </div>
           </form>
         </div>
@@ -307,14 +347,23 @@ export function SuppliersPage({ store }: Props) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-sm p-6 space-y-3 text-xs animate-modal-in">
             <h3 className="font-display text-base font-bold">{t('payDueBtn')} · {paySupp.company || paySupp.name}</h3>
-            <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as PaymentMethod)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
-              <option value="bank">{isBn ? 'ব্যাংক ট্রান্সফার' : 'Bank Transfer'}</option>
-              <option value="bkash">{isBn ? 'বিকাশ' : 'bKash'}</option>
-              <option value="nagad">{isBn ? 'নগদ' : 'Nagad'}</option>
-              <option value="cash">{isBn ? 'ক্যাশ' : 'Cash'}</option>
-            </select>
-            <input type="number" step="0.01" value={payAmt} onChange={(e) => setPayAmt(e.target.value)} className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input placeholder={isBn ? 'চেক / TrxID রেফারেন্স' : 'Reference / Cheque / TrxID'} value={payRef} onChange={(e) => setPayRef(e.target.value)} className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'পরিশোধের মাধ্যম' : 'Payment Method'}</label>
+              <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as PaymentMethod)} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
+                <option value="bank">{isBn ? 'ব্যাংকে জমা / ট্রান্সফার' : 'Bank Transfer'}</option>
+                <option value="bkash">{isBn ? 'বিকাশ' : 'bKash'}</option>
+                <option value="nagad">{isBn ? 'নগদ অ্যাপ' : 'Nagad'}</option>
+                <option value="cash">{isBn ? 'নগদ টাকা' : 'Cash'}</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'পরিশোধের পরিমাণ (৳)' : 'Amount Paid (৳)'}</label>
+              <input type="number" step="0.01" placeholder={isBn ? 'টাকার পরিমাণ' : 'Amount'} value={payAmt} onChange={(e) => setPayAmt(e.target.value)} className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'চেক / লেনদেন নং (TrxID)' : 'Reference / Cheque / TrxID'}</label>
+              <input placeholder={isBn ? 'যেমন: চেক নং বা TrxID' : 'e.g. Cheque no. or TrxID'} value={payRef} onChange={(e) => setPayRef(e.target.value)} className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setPaySupp(null)} className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
               <button

@@ -140,10 +140,19 @@ const NAV_ITEMS: Array<{
 
 const MOBILE_PRIMARY: AppRoute[] = ['dashboard', 'pos', 'inventory', 'customers'];
 
+const VALID_ROUTES = new Set<AppRoute>(NAV_ITEMS.map((item) => item.id));
+
+function readInitialRoute(): AppRoute {
+  if (typeof window === 'undefined') return 'dashboard';
+  const param = new URLSearchParams(window.location.search).get('tab') as AppRoute | null;
+  if (param && VALID_ROUTES.has(param)) return param;
+  return 'dashboard';
+}
+
 function RetailFlowShell() {
   const store = useRetailStore();
   const { lang, t, money } = useI18n();
-  const [route, setRoute] = useState<AppRoute>('dashboard');
+  const [route, setRoute] = useState<AppRoute>(readInitialRoute);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dark, setDark] = useState<boolean>(() => {
     try {
@@ -165,7 +174,29 @@ function RetailFlowShell() {
     } catch {
       // Ignore
     }
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', dark ? '#0F172A' : '#FF6B1A');
+    }
   }, [dark]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('tab') !== route) {
+      url.searchParams.set('tab', route);
+      window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    }
+  }, [route]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      setRoute(readInitialRoute());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   const handleLanguageSelect = (next: 'en' | 'bn') => {
     if (store.tenant && (store.member?.role === 'owner' || store.member?.role === 'manager')) {
@@ -371,7 +402,7 @@ function RetailFlowShell() {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 shrink-0 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/80 dark:bg-[#0F172A]/80 backdrop-blur-md flex items-center justify-between gap-3 px-4 lg:px-6 no-print sticky top-0 z-30">
+        <header className="min-h-16 pt-[env(safe-area-inset-top)] shrink-0 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/80 dark:bg-[#0F172A]/80 backdrop-blur-md flex items-center justify-between gap-3 px-4 lg:px-6 no-print sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -395,6 +426,8 @@ function RetailFlowShell() {
               <select
                 value={store.activeBranchId}
                 onChange={(e) => store.setActiveBranchId(e.target.value)}
+                aria-label={lang === 'bn' ? 'সক্রিয় শাখা নির্বাচন করুন' : 'Select active branch'}
+                title={lang === 'bn' ? 'সক্রিয় শাখা নির্বাচন করুন' : 'Select active branch'}
                 className="hidden md:block text-xs font-medium px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
               >
                 {store.branches.map((b) => (
@@ -436,7 +469,7 @@ function RetailFlowShell() {
           </div>
         )}
 
-        <main key={route} className="flex-1 p-4 lg:p-6 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto animate-page-enter">
+        <main key={route} className="flex-1 p-4 lg:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-[1440px] w-full mx-auto animate-page-enter">
           {route === 'dashboard' && <DashboardPage store={store} onNavigate={setRoute} />}
           {route === 'pos' && <PosPage store={store} />}
           {route === 'shifts' && <ShiftsPage store={store} />}
@@ -450,7 +483,7 @@ function RetailFlowShell() {
         </main>
 
         {/* Compact Frosted Mobile Bottom Quick Navigation */}
-        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white/90 dark:bg-[#0F172A]/90 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80 grid grid-cols-5 px-1 no-print">
+        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 min-h-16 pb-[env(safe-area-inset-bottom)] pt-1 bg-white/90 dark:bg-[#0F172A]/90 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80 grid grid-cols-5 px-1 no-print">
           {MOBILE_PRIMARY.map((id) => {
             const item = NAV_ITEMS.find((n) => n.id === id)!;
             const Icon = item.icon;

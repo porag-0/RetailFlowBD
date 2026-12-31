@@ -30,85 +30,78 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Bubblewrap CLI
-        run: npm install -g @bubblewrap/cli
-
-      - name: Prepare TWA manifest for target host
-        env:
-          APP_HOST: ${{ github.event.inputs.app_host || 'ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app' }}
-          VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
-          VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
-        run: |
-          node -e '
-            const fs = require("fs");
-            const host = process.env.APP_HOST.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-            const m = JSON.parse(fs.readFileSync("twa-manifest.json", "utf8"));
-            m.host = host;
-            m.iconUrl = `https://${host}/pwa-512x512.png`;
-            m.maskableIconUrl = `https://${host}/pwa-maskable-512x512.png`;
-            m.webManifestUrl = `https://${host}/manifest.webmanifest`;
-            m.fullScopeUrl = `https://${host}/`;
-            m.shortcuts = (m.shortcuts || []).map(s => ({
-              ...s,
-              chosenIconUrl: `https://${host}/pwa-192x192.png`
-            }));
-            m.appVersionName = process.env.VERSION_NAME;
-            m.appVersionCode = Number(process.env.VERSION_CODE) || 1;
-            fs.writeFileSync("twa-manifest.json", JSON.stringify(m, null, 2));
-          '
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
 
       - name: Prepare signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > ./android.keystore
-            echo "KEYSTORE_PW=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "KEY_PW=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/retailflow.keystore"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/retailflow.keystore" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=${KEY_ALIAS:-retailflow}" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
           else
-            echo "No ANDROID_KEYSTORE_BASE64 secret found; generating temporary test signing key."
+            echo "No ANDROID_KEYSTORE_BASE64 secret found; generating temporary release signing key."
             keytool -genkeypair -v \
-              -keystore ./android.keystore \
+              -keystore "$RUNNER_TEMP/retailflow.keystore" \
               -alias retailflow \
               -keyalg RSA -keysize 2048 -validity 3650 \
               -storepass retailflow_preview -keypass retailflow_preview \
               -dname "CN=RetailFlow BD, OU=Mobile, O=RetailFlow BD, L=Dhaka, S=Dhaka, C=BD"
-            echo "KEYSTORE_PW=retailflow_preview" >> "$GITHUB_ENV"
-            echo "KEY_PW=retailflow_preview" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/retailflow.keystore" >> "$GITHUB_ENV"
+            echo "ANDROID_KEYSTORE_PASSWORD=retailflow_preview" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_ALIAS=retailflow" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=retailflow_preview" >> "$GITHUB_ENV"
           fi
 
-      - name: Generate Android project & build signed APK
+      - name: Sync shortcut URLs for target host
         env:
-          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ env.KEYSTORE_PW }}
-          BUBBLEWRAP_KEY_PASSWORD: ${{ env.KEY_PW }}
+          APP_HOST: ${{ github.event.inputs.app_host || 'ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app' }}
         run: |
-          bubblewrap update --skipVersionUpgrade
-          yes | bubblewrap build --skipPwaValidation
+          HOST=$(echo "$APP_HOST" | sed -E 's#^https?://##; s#/+$##')
+          sed -i "s#https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app#https://${HOST}#g" android/app/src/main/res/xml/shortcuts.xml
 
-      - name: Stage APK for direct website download
+      - name: Build signed APK & AAB with Gradle
+        working-directory: android
+        env:
+          APP_HOST: ${{ github.event.inputs.app_host || 'ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app' }}
+          VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.0' }}
+          VERSION_CODE: ${{ github.event.inputs.version_code || '1' }}
+        run: |
+          gradle assembleRelease bundleRelease \
+            -PbackendHost="$APP_HOST" \
+            -PappVersionName="$VERSION_NAME" \
+            -PappVersionCode="$VERSION_CODE" \
+            --no-daemon
+
+      - name: Stage APK for direct download
         run: |
           mkdir -p public/downloads
-          cp app-release-signed.apk public/downloads/RetailFlow-BD.apk
+          cp android/app/build/outputs/apk/release/app-release.apk public/downloads/RetailFlow-BD.apk
 
       - name: Print SHA-256 fingerprint for Digital Asset Links
         run: |
-          keytool -list -v -keystore ./android.keystore -alias retailflow -storepass "$KEYSTORE_PW" | grep -E "SHA256:" || true
+          keytool -list -v \
+            -keystore "$ANDROID_KEYSTORE_PATH" \
+            -alias "$ANDROID_KEY_ALIAS" \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" | grep -E "SHA256:" || true
 
-      - name: Upload downloadable APK
+      - name: Upload signed APK & Play Store bundle
         uses: actions/upload-artifact@v4
         with:
           name: RetailFlow-BD-Android-APK
           path: |
             public/downloads/RetailFlow-BD.apk
-            app-release-bundle.aab
+            android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error

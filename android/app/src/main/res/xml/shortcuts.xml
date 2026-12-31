@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="open_dashboard"
+        android:shortcutLongLabel="@string/shortcut_dashboard_long"
+        android:shortcutShortLabel="@string/shortcut_dashboard_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/?tab=dashboard"
+            android:targetClass="bd.retailflow.app.MainActivity"
+            android:targetPackage="bd.retailflow.app" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="open_pos"
+        android:shortcutLongLabel="@string/shortcut_pos_long"
+        android:shortcutShortLabel="@string/shortcut_pos_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/?tab=pos"
+            android:targetClass="bd.retailflow.app.MainActivity"
+            android:targetPackage="bd.retailflow.app" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="open_inventory"
+        android:shortcutLongLabel="@string/shortcut_inventory_long"
+        android:shortcutShortLabel="@string/shortcut_inventory_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/?tab=inventory"
+            android:targetClass="bd.retailflow.app.MainActivity"
+            android:targetPackage="bd.retailflow.app" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="open_customers"
+        android:shortcutLongLabel="@string/shortcut_customers_long"
+        android:shortcutShortLabel="@string/shortcut_customers_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/?tab=customers"
+            android:targetClass="bd.retailflow.app.MainActivity"
+            android:targetPackage="bd.retailflow.app" />
+    </shortcut>
+</shortcuts>

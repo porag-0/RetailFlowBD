@@ -137,18 +137,21 @@ export function buildWhatsAppUrl(phoneDigits: string, text: string): string {
 export type WhatsAppSendResult = {
   ok: boolean;
   mode: 'sent' | 'not_configured' | 'error';
+  format?: 'image' | 'text';
   to?: string;
   messageId?: string;
+  mediaId?: string;
   note?: string;
+  missing?: string[];
   error?: string;
 };
 
-export async function fetchWhatsAppStatus(): Promise<{ configured: boolean }> {
+export async function fetchWhatsAppStatus(): Promise<{ configured: boolean; missing?: string[] }> {
   try {
     const res = await fetch('/api/integrations/whatsapp/status');
     if (!res.ok) return { configured: false };
-    const data = (await res.json()) as { configured?: boolean };
-    return { configured: Boolean(data.configured) };
+    const data = (await res.json()) as { configured?: boolean; missing?: string[] };
+    return { configured: Boolean(data.configured), missing: data.missing };
   } catch {
     return { configured: false };
   }
@@ -157,6 +160,8 @@ export async function fetchWhatsAppStatus(): Promise<{ configured: boolean }> {
 export async function sendWhatsAppReceiptViaApi(params: {
   phone: string;
   message: string;
+  caption?: string;
+  imageBase64?: string;
   invoiceNo?: string;
 }): Promise<WhatsAppSendResult> {
   const normalized = normalizeWhatsAppPhone(params.phone);
@@ -175,10 +180,23 @@ export async function sendWhatsAppReceiptViaApi(params: {
       body: JSON.stringify({
         to: normalized,
         message: params.message,
+        caption: params.caption,
+        imageBase64: params.imageBase64,
         invoiceNo: params.invoiceNo,
       }),
     });
-    const data = (await res.json()) as WhatsAppSendResult;
+    const rawText = await res.text();
+    let data: WhatsAppSendResult;
+    try {
+      data = JSON.parse(rawText) as WhatsAppSendResult;
+    } catch {
+      return {
+        ok: false,
+        mode: 'error',
+        to: normalized,
+        error: `Unexpected server response (${res.status})`,
+      };
+    }
     if (!res.ok && data.mode !== 'not_configured') {
       return {
         ok: false,

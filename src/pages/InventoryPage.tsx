@@ -201,6 +201,7 @@ export function InventoryPage({ store }: Props) {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              aria-label={isBn ? 'পণ্য খুঁজুন' : 'Search products'}
               placeholder={isBn ? 'নাম, কোড বা বারকোড খুঁজুন...' : 'Search SKU, barcode, name...'}
               className="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#181B1F]"
             />
@@ -292,34 +293,48 @@ export function InventoryPage({ store }: Props) {
 
       {tab === 'serials' && (
         <div className="space-y-4">
-          <div className="p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#181B1F] flex flex-wrap items-end gap-2">
-            <select
-              value={serialProdId}
-              onChange={(e) => setSerialProdId(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-            >
-              <option value="">{isBn ? 'সিরিয়ালভিত্তিক পণ্য নির্বাচন করুন...' : 'Select serial-tracked product...'}</option>
-              {store.products.map((p) => (
-                <option key={p.id} value={p.id}>{isBn && p.nameBn ? p.nameBn : p.name}</option>
-              ))}
-            </select>
-            <input
-              type="text"
-              placeholder={isBn ? 'আইএমইআই / সিরিয়াল নম্বর' : 'Enter IMEI / Serial number'}
-              value={serialInput}
-              onChange={(e) => setSerialInput(e.target.value)}
-              className="flex-1 min-w-[200px] px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-            />
+          <div className="p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#181B1F] flex flex-wrap items-end gap-3 text-xs">
+            <div className="min-w-[200px]">
+              <label className="block text-neutral-500 mb-1">{isBn ? 'পণ্য নির্বাচন করুন' : 'Select Product'}</label>
+              <select
+                value={serialProdId}
+                onChange={(e) => setSerialProdId(e.target.value)}
+                className="w-full px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+              >
+                <option value="">{isBn ? 'সিরিয়ালভিত্তিক পণ্য বেছে নিন...' : 'Select serial-tracked product...'}</option>
+                {store.products.map((p) => (
+                  <option key={p.id} value={p.id}>{isBn && p.nameBn ? p.nameBn : p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex-1 min-w-[200px]">
+              <label className="block text-neutral-500 mb-1">{isBn ? 'আইএমইআই / সিরিয়াল নম্বর' : 'IMEI / Serial Number'}</label>
+              <input
+                type="text"
+                placeholder={isBn ? 'যেমন: 356938035643809' : 'e.g. 356938035643809'}
+                value={serialInput}
+                onChange={(e) => setSerialInput(e.target.value)}
+                className="w-full px-3 py-2 text-xs font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+              />
+            </div>
             <button
               type="button"
-              onClick={() => {
+              disabled={busy || !serialProdId || !serialInput.trim()}
+              onClick={async () => {
                 const prod = store.products.find((p) => p.id === serialProdId);
-                if (prod && serialInput.trim()) {
-                  void store.addSerialNumber(prod, serialInput);
+                if (!prod || !serialInput.trim()) return;
+                setErrorMsg(null);
+                setBusy(true);
+                try {
+                  await store.addSerialNumber(prod, serialInput);
                   setSerialInput('');
+                } catch (err) {
+                  setErrorMsg(err instanceof Error ? err.message : isBn ? 'সিরিয়াল নম্বর যোগ করা যায়নি।' : 'Failed to register serial number.');
+                } finally {
+                  setBusy(false);
                 }
               }}
-              className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#FF7A1A] text-white"
+              className="px-4 py-2 text-xs font-semibold rounded-xl bg-[#FF7A1A] text-white disabled:opacity-50"
             >
               {t('registerImei')}
             </button>
@@ -409,78 +424,78 @@ export function InventoryPage({ store }: Props) {
             <div className="grid sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'পণ্যের নাম (ইংরেজি) *' : 'Product Name *'}</label>
-                <input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input required placeholder={isBn ? 'যেমন: Miniket Rice 5kg' : 'e.g. Miniket Rice 5kg'} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'বাংলা নাম' : 'Bangla Name (বাংলা নাম)'}</label>
-                <input value={form.nameBn} onChange={(e) => setForm({ ...form, nameBn: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input placeholder={isBn ? 'যেমন: মিনিকেট চাল ৫ কেজি' : 'e.g. মিনিকেট চাল ৫ কেজি'} value={form.nameBn} onChange={(e) => setForm({ ...form, nameBn: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
-                <label className="block text-neutral-500 mb-1">{isBn ? 'SKU কোড *' : 'SKU *'}</label>
-                <input required value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <label className="block text-neutral-500 mb-1">{isBn ? 'পণ্য কোড (SKU) *' : 'SKU *'}</label>
+                <input required placeholder={isBn ? 'যেমন: RICE-001' : 'e.g. RICE-001'} value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'বারকোড / EAN-13' : 'Barcode / EAN-13'}</label>
-                <input value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input placeholder={isBn ? 'যেমন: 8941100123456' : 'e.g. 8941100123456'} value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
-                <label className="block text-neutral-500 mb-1">{isBn ? 'ক্যাটাগরি' : 'Category'}</label>
-                <input value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <label className="block text-neutral-500 mb-1">{isBn ? 'ক্যাটাগরি / ধরন' : 'Category'}</label>
+                <input placeholder={isBn ? 'যেমন: মুদি, ওষুধ, পোশাক' : 'e.g. Grocery, Pharmacy'} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'ব্যবসার ধরন' : 'Industry Mode'}</label>
                 <select value={form.industryMode} onChange={(e) => setForm({ ...form, industryMode: e.target.value as IndustryMode })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent">
-                  <option value="standard">{isBn ? 'সাধারণ' : 'Standard'}</option>
-                  <option value="grocery">{isBn ? 'মুদি (ওজন/মেয়াদ)' : 'Grocery (Weight/Expiry)'}</option>
-                  <option value="pharmacy">{isBn ? 'ফার্মেসি (ব্যাচ/FEFO)' : 'Pharmacy (Batch/FEFO)'}</option>
-                  <option value="electronics">{isBn ? 'ইলেকট্রনিক্স (আইএমইআই)' : 'Electronics (IMEI/Warranty)'}</option>
-                  <option value="clothing">{isBn ? 'পোশাক (সাইজ/রঙ)' : 'Clothing (Size/Color)'}</option>
-                  <option value="hardware">{isBn ? 'হার্ডওয়্যার' : 'Hardware (Unit conversion)'}</option>
+                  <option value="standard">{isBn ? 'সাধারণ পণ্য' : 'Standard'}</option>
+                  <option value="grocery">{isBn ? 'মুদি (ওজন ও মেয়াদ)' : 'Grocery (Weight/Expiry)'}</option>
+                  <option value="pharmacy">{isBn ? 'ওষুধের দোকান (ব্যাচ ও মেয়াদ)' : 'Pharmacy (Batch/FEFO)'}</option>
+                  <option value="electronics">{isBn ? 'ইলেকট্রনিক্স (সিরিয়াল ও ওয়ারেন্টি)' : 'Electronics (IMEI/Warranty)'}</option>
+                  <option value="clothing">{isBn ? 'কাপড় ও পোশাক (সাইজ ও রঙ)' : 'Clothing (Size/Color)'}</option>
+                  <option value="hardware">{isBn ? 'হার্ডওয়্যার (একক রূপান্তর)' : 'Hardware (Unit conversion)'}</option>
                 </select>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:col-span-2">
                 <div>
-                  <label className="block text-neutral-500 mb-1">{isBn ? 'ক্রয়মূল্য (৳)' : 'Cost (৳)'}</label>
-                  <input type="number" step="0.01" required value={form.costPrice} onChange={(e) => setForm({ ...form, costPrice: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                  <label className="block text-neutral-500 mb-1">{isBn ? 'ক্রয়মূল্য (৳) *' : 'Cost (৳) *'}</label>
+                  <input type="number" step="0.01" min="0" required placeholder="0.00" value={form.costPrice} onChange={(e) => setForm({ ...form, costPrice: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
                 </div>
                 <div>
-                  <label className="block text-neutral-500 mb-1">{isBn ? 'বিক্রয়মূল্য (৳)' : 'Selling Price (৳)'}</label>
-                  <input type="number" step="0.01" required value={form.sellingPrice} onChange={(e) => setForm({ ...form, sellingPrice: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                  <label className="block text-neutral-500 mb-1">{isBn ? 'বিক্রয়মূল্য (৳) *' : 'Selling Price (৳) *'}</label>
+                  <input type="number" step="0.01" min="0" required placeholder="0.00" value={form.sellingPrice} onChange={(e) => setForm({ ...form, sellingPrice: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
                 </div>
                 <div>
                   <label className="block text-neutral-500 mb-1">{isBn ? 'এমআরপি (৳)' : 'MRP (৳)'}</label>
-                  <input type="number" step="0.01" value={form.mrp} onChange={(e) => setForm({ ...form, mrp: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                  <input type="number" step="0.01" min="0" placeholder={isBn ? 'সর্বোচ্চ খুচরা মূল্য' : 'Max retail price'} value={form.mrp} onChange={(e) => setForm({ ...form, mrp: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:col-span-2">
                 <div>
-                  <label className="block text-neutral-500 mb-1">{isBn ? 'শুরুর স্টক' : 'Opening Stock'}</label>
-                  <input type="number" step="0.01" value={form.stockQty} onChange={(e) => setForm({ ...form, stockQty: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                  <label className="block text-neutral-500 mb-1">{isBn ? 'শুরুর মজুদ' : 'Opening Stock'}</label>
+                  <input type="number" step="0.01" min="0" placeholder="0" value={form.stockQty} onChange={(e) => setForm({ ...form, stockQty: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
                 </div>
                 <div>
                   <label className="block text-neutral-500 mb-1">{isBn ? 'সতর্ক সীমা' : 'Reorder Point'}</label>
-                  <input type="number" step="0.01" value={form.reorderPoint} onChange={(e) => setForm({ ...form, reorderPoint: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                  <input type="number" step="0.01" min="0" placeholder="10" value={form.reorderPoint} onChange={(e) => setForm({ ...form, reorderPoint: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
                 </div>
                 <div>
                   <label className="block text-neutral-500 mb-1">{isBn ? 'ভ্যাট %' : 'VAT Rate %'}</label>
-                  <input type="number" step="0.5" value={form.vatRate} onChange={(e) => setForm({ ...form, vatRate: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                  <input type="number" step="0.5" min="0" max="100" placeholder="5" value={form.vatRate} onChange={(e) => setForm({ ...form, vatRate: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
                 </div>
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'ব্যাচ নম্বর' : 'Batch Number'}</label>
-                <input value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input placeholder={isBn ? 'যেমন: B-2026-01' : 'e.g. B-2026-01'} value={form.batchNumber} onChange={(e) => setForm({ ...form, batchNumber: e.target.value })} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'মেয়াদ উত্তীর্ণের তারিখ' : 'Expiry Date'}</label>
                 <input type="date" value={form.expiryDate} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
-                <label className="block text-neutral-500 mb-1">{isBn ? 'ভ্যারিয়েন্ট (সাইজ/রঙ)' : 'Variant (Size / Color)'}</label>
-                <input value={form.variantLabel} onChange={(e) => setForm({ ...form, variantLabel: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <label className="block text-neutral-500 mb-1">{isBn ? 'সাইজ / রঙ (ঐচ্ছিক)' : 'Variant (Size / Color)'}</label>
+                <input placeholder={isBn ? 'যেমন: বড় / লাল' : 'e.g. Large / Red'} value={form.variantLabel} onChange={(e) => setForm({ ...form, variantLabel: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'একক (pcs, kg, strip)' : 'Unit (pcs, kg, strip)'}</label>
-                <input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input placeholder={isBn ? 'যেমন: pcs বা kg' : 'e.g. pcs or kg'} value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={form.vatInclusive} onChange={(e) => setForm({ ...form, vatInclusive: e.target.checked })} />
@@ -493,7 +508,7 @@ export function InventoryPage({ store }: Props) {
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
-              <button type="submit" className="px-5 py-2 text-xs font-semibold rounded-xl bg-[#FF7A1A] hover:bg-[#E5680D] text-white">{t('saveProduct')}</button>
+              <button type="submit" disabled={busy} className="px-5 py-2 text-xs font-semibold rounded-xl bg-[#FF7A1A] hover:bg-[#E5680D] text-white disabled:opacity-50">{t('saveProduct')}</button>
             </div>
           </form>
         </div>
@@ -509,21 +524,27 @@ export function InventoryPage({ store }: Props) {
             <p className="text-xs text-neutral-500">
               {t('onHandCol')}: {num(adjustProd.stockQty)} {adjustProd.unit}
             </p>
-            <input
-              type="number"
-              step="0.1"
-              placeholder={isBn ? '+/- পরিমাণ (যেমন: -2 বা +10)' : '+/- Quantity (e.g., -2 or +10)'}
-              value={adjustDelta}
-              onChange={(e) => setAdjustDelta(e.target.value)}
-              className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-            />
-            <input
-              type="text"
-              placeholder={isBn ? 'কারণ' : 'Reason'}
-              value={adjustNote}
-              onChange={(e) => setAdjustNote(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-            />
+            <div className="text-xs">
+              <label className="block text-neutral-500 mb-1">{isBn ? 'পরিমাণ বাড়ান বা কমান (+/-)' : 'Quantity Change (+/-)'}</label>
+              <input
+                type="number"
+                step="0.1"
+                placeholder={isBn ? 'যেমন: -2 বা +10' : 'e.g. -2 or +10'}
+                value={adjustDelta}
+                onChange={(e) => setAdjustDelta(e.target.value)}
+                className="w-full px-3 py-2 text-sm font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+              />
+            </div>
+            <div className="text-xs">
+              <label className="block text-neutral-500 mb-1">{isBn ? 'সমন্বয়ের কারণ' : 'Reason for Adjustment'}</label>
+              <input
+                type="text"
+                placeholder={isBn ? 'যেমন: নষ্ট পণ্য বা গণনায় ভুল' : 'e.g. Damaged item or stock count correction'}
+                value={adjustNote}
+                onChange={(e) => setAdjustNote(e.target.value)}
+                className="w-full px-3 py-2 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+              />
+            </div>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setAdjustProd(null)} className="px-3 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
               <button
@@ -531,7 +552,10 @@ export function InventoryPage({ store }: Props) {
                 disabled={busy}
                 onClick={async () => {
                   const delta = Number(adjustDelta);
-                  if (!delta || !Number.isFinite(delta)) return;
+                  if (!delta || !Number.isFinite(delta)) {
+                    setErrorMsg(isBn ? 'সঠিক পরিমাণ (+/-) লিখুন।' : 'Enter a valid non-zero quantity change.');
+                    return;
+                  }
                   setErrorMsg(null);
                   setBusy(true);
                   try {

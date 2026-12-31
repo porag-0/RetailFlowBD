@@ -472,7 +472,7 @@ service cloud.firestore {
         allow list: if isTenantMember(tenantId);
         allow create: if isVerified() && isValidId(tenantId) && isValidId(branchId)
           && isValidBranch(incoming())
-          && (isTenantManager(tenantId) || getAfter(/databases/$(database)/documents/tenants/$(tenantId)).data.ownerUid == request.auth.uid)
+          && (getAfter(/databases/$(database)/documents/tenants/$(tenantId)).data.ownerUid == request.auth.uid || isTenantManager(tenantId))
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isVerified() && isValidId(tenantId) && isValidId(branchId)
@@ -691,7 +691,7 @@ service cloud.firestore {
         allow list: if isTenantMember(tenantId);
         allow create: if isVerified() && isValidId(tenantId) && isValidId(accountId)
           && isValidAccount(incoming())
-          && isTenantAccountant(tenantId)
+          && (getAfter(/databases/$(database)/documents/tenants/$(tenantId)).data.ownerUid == request.auth.uid || isTenantAccountant(tenantId))
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isVerified() && isValidId(tenantId) && isValidId(accountId)

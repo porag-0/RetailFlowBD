@@ -8,6 +8,7 @@ import {
   formatWhatsAppDisplayPhone,
   normalizeWhatsAppPhone,
 } from '../src/lib/whatsapp';
+import { getReceiptFileName } from '../src/lib/receiptImage';
 import { Sale } from '../src/types/retail';
 
 test('normalizeWhatsAppPhone handles Bangladesh local, Bangla digits, and international formats', () => {
@@ -92,3 +93,10 @@ test('buildWhatsAppReceiptText and buildWhatsAppUrl format bilingual receipts sa
   assert.ok(url.startsWith('https://wa.me/8801712345678?text='));
   assert.equal(buildWhatsAppUrl('bad', en), '');
 });
+
+test('getReceiptFileName sanitizes invoice numbers into safe .jpg filenames', () => {
+  assert.equal(getReceiptFileName('INV-1001'), 'Receipt-INV-1001.jpg');
+  assert.equal(getReceiptFileName('INV/2026 #01'), 'Receipt-INV_2026__01.jpg');
+  assert.equal(getReceiptFileName(''), 'Receipt-receipt.jpg');
+});
+

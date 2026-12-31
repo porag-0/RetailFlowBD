@@ -45,7 +45,7 @@ export function OrdersPage({ store }: Props) {
           codAmount: estCod,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'Could not fetch courier quote.');
       setDeliveryCharge(String(data.totalEstimatedFee));
       setQuoteNote(data.note);
@@ -59,7 +59,14 @@ export function OrdersPage({ store }: Props) {
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     const prod = store.products.find((p) => p.id === selectedProdId);
-    if (!prod) return;
+    if (!prod) {
+      setErrorMsg(
+        isBn
+          ? 'অর্ডার তৈরির আগে কমপক্ষে একটি পণ্য যোগ করুন।'
+          : 'Add at least one product before creating an order.'
+      );
+      return;
+    }
     setErrorMsg(null);
     setBusy(true);
     try {
@@ -156,6 +163,7 @@ export function OrdersPage({ store }: Props) {
                       <input
                         type="text"
                         placeholder={isBn ? 'ট্র্যাকিং আইডি' : 'Tracking ID'}
+                        aria-label={isBn ? `${o.orderNo} এর ট্র্যাকিং আইডি` : `Tracking ID for ${o.orderNo}`}
                         value={trackingDraft[o.id] ?? o.trackingCode}
                         onChange={(e) => setTrackingDraft((prev) => ({ ...prev, [o.id]: e.target.value }))}
                         className="w-28 px-2 py-1 text-[11px] font-mono rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent"
@@ -179,16 +187,17 @@ export function OrdersPage({ store }: Props) {
                     <select
                       value={o.status}
                       disabled={busy || o.status === 'cancelled' || o.status === 'delivered' || o.status === 'returned'}
+                      aria-label={isBn ? `${o.orderNo} এর অবস্থা পরিবর্তন করুন` : `Update status for ${o.orderNo}`}
                       onChange={(e) => void handleUpdateOrder(o, { status: e.target.value as Order['status'] })}
                       className="px-2 py-1.5 text-[11px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent disabled:opacity-60"
                     >
                       <option value="pending">{isBn ? 'অপেক্ষমাণ' : 'Pending'}</option>
-                      <option value="confirmed">{isBn ? 'নিশ্চিত (রিজার্ভ)' : 'Confirmed (Reserved)'}</option>
-                      <option value="packed">{isBn ? 'প্যাকড' : 'Packed'}</option>
-                      <option value="dispatched">{isBn ? 'প্রেরিত' : 'Dispatched'}</option>
-                      <option value="delivered">{isBn ? 'ডেলিভারড' : 'Delivered'}</option>
-                      <option value="failed">{isBn ? 'ব্যর্থ' : 'Failed'}</option>
-                      <option value="returned">{isBn ? 'রিটার্ন (RTM)' : 'Returned (RTM)'}</option>
+                      <option value="confirmed">{isBn ? 'নিশ্চিত (সংরক্ষিত)' : 'Confirmed (Reserved)'}</option>
+                      <option value="packed">{isBn ? 'প্যাকেটজাত' : 'Packed'}</option>
+                      <option value="dispatched">{isBn ? 'পাঠানো হয়েছে' : 'Dispatched'}</option>
+                      <option value="delivered">{isBn ? 'পৌঁছে গেছে' : 'Delivered'}</option>
+                      <option value="failed">{isBn ? 'পৌঁছায়নি' : 'Failed'}</option>
+                      <option value="returned">{isBn ? 'ফেরত এসেছে' : 'Returned (RTM)'}</option>
                       <option value="cancelled">{isBn ? 'বাতিল' : 'Cancelled'}</option>
                     </select>
                   </td>
@@ -241,7 +250,7 @@ export function OrdersPage({ store }: Props) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'ক্রেতার নাম *' : 'Customer Name *'}</label>
-                <input required value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input required placeholder={isBn ? 'যেমন: তানভীর আহমেদ' : 'e.g. Tanvir Ahmed'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{t('phone')} *</label>
@@ -250,7 +259,7 @@ export function OrdersPage({ store }: Props) {
             </div>
             <div>
               <label className="block text-neutral-500 mb-1">{isBn ? 'ডেলিভারি ঠিকানা *' : 'Delivery Address *'}</label>
-              <input required value={address} onChange={(e) => setAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+              <input required placeholder={isBn ? 'বাসা, রোড, এলাকা ও জেলা' : 'House, road, area & district'} value={address} onChange={(e) => setAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
@@ -265,7 +274,7 @@ export function OrdersPage({ store }: Props) {
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{t('qty')}</label>
-                <input type="number" min="1" value={qty} onChange={(e) => setQty(e.target.value)} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input type="number" min="1" placeholder="1" value={qty} onChange={(e) => setQty(e.target.value)} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
             </div>
             <div className="grid grid-cols-3 gap-2 items-end">
@@ -298,16 +307,16 @@ export function OrdersPage({ store }: Props) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-neutral-500 mb-1">{isBn ? 'ডেলিভারি চার্জ (৳)' : 'Delivery Charge (৳)'}</label>
-                <input type="number" value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input type="number" placeholder="60" value={deliveryCharge} onChange={(e) => setDeliveryCharge(e.target.value)} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
               <div>
                 <label className="block text-neutral-500 mb-1">{t('note')}</label>
-                <input value={note} onChange={(e) => setNote(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+                <input placeholder={isBn ? 'যেমন: ডেলিভারির আগে কল দিন' : 'e.g. Call before delivery'} value={note} onChange={(e) => setNote(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700">{t('cancel')}</button>
-              <button type="submit" className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white">{t('createReserveOrder')}</button>
+              <button type="submit" disabled={busy} className="px-5 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white disabled:opacity-50">{t('createReserveOrder')}</button>
             </div>
           </form>
         </div>

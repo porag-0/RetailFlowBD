@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -11,6 +11,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   runTransaction,
@@ -280,30 +281,264 @@ export function useRetailStore() {
     }
   }, []);
 
+  const activeTenantIdRef = useRef<string | null>(null);
+  const autoSyncAttemptedRef = useRef<string>('');
+
+  // Keep user profile synced in real time (supports switching workspaces across devices)
   useEffect(() => {
     if (!authReady || !user) return;
-    let cancelled = false;
-    (async () => {
-      try {
-        const profileSnap = await getDoc(doc(db, 'users', user.uid));
-        if (cancelled) return;
+    const unsubProfile = onSnapshot(
+      doc(db, 'users', user.uid),
+      (profileSnap) => {
         if (profileSnap.exists()) {
           const prof = profileSnap.data() as UserProfile;
           setUserProfile(prof);
-          if (prof.activeTenantId) {
-            await loadTenantData(prof.activeTenantId, user.uid);
-          }
+        } else {
+          setUserProfile(null);
         }
-      } catch (error) {
-        if (!cancelled) {
-          setErrorBanner(error instanceof Error ? error.message : 'Failed to load profile.');
-        }
+      },
+      (error) => {
+        console.warn('Profile sync warning:', error.message);
       }
-    })();
-    return () => {
-      cancelled = true;
+    );
+    return () => unsubProfile();
+  }, [authReady, user]);
+
+  // Real-time Firestore listeners so Web App and Android APK stay interconnected & synced automatically
+  useEffect(() => {
+    const tenantId = userProfile?.activeTenantId;
+    if (!authReady || !user || !tenantId) {
+      activeTenantIdRef.current = null;
+      return;
+    }
+
+    const base = `tenants/${tenantId}`;
+    activeTenantIdRef.current = tenantId;
+    setLoadingData(true);
+    setErrorBanner(null);
+
+    const pendingKeys = new Set([
+      'tenant',
+      'member',
+      'branches',
+      'products',
+      'sales',
+      'customers',
+      'orders',
+      'shifts',
+    ]);
+    const markReady = (key: string) => {
+      if (pendingKeys.delete(key) && pendingKeys.size === 0) {
+        setLoadingData(false);
+      }
     };
-  }, [authReady, user, loadTenantData]);
+    const handleSyncError = (key: string) => (error: Error) => {
+      markReady(key);
+      console.warn(`Live sync warning (${key}):`, error.message);
+      if (navigator.onLine && error.message.toLowerCase().includes('permission')) {
+        setErrorBanner(error.message);
+      }
+    };
+
+    const unsubs: Array<() => void> = [];
+    let auditLoadedForRole = false;
+
+    unsubs.push(
+      onSnapshot(
+        doc(db, 'tenants', tenantId),
+        (snap) => {
+          if (snap.exists()) {
+            setTenant({ id: snap.id, ...(snap.data() as Omit<Tenant, 'id'>) });
+          }
+          markReady('tenant');
+        },
+        handleSyncError('tenant')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        doc(db, base, 'members', user.uid),
+        (snap) => {
+          if (snap.exists()) {
+            const m = { id: snap.id, ...(snap.data() as Omit<Member, 'id'>) };
+            setMember(m);
+            if ((m.role === 'owner' || m.role === 'manager') && !auditLoadedForRole) {
+              auditLoadedForRole = true;
+              void getDocs(query(collection(db, base, 'auditLogs'), orderBy('createdAt', 'desc'), limit(80)))
+                .then((logSnap) => {
+                  if (activeTenantIdRef.current === tenantId) {
+                    setAuditLogs(logSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AuditLog, 'id'>) })));
+                  }
+                })
+                .catch(() => {
+                  // Non-blocking audit log read
+                });
+            } else if (m.role !== 'owner' && m.role !== 'manager') {
+              setAuditLogs([]);
+            }
+          }
+          markReady('member');
+        },
+        handleSyncError('member')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'branches'), limit(50)),
+        (snap) => {
+          const loadedBranches = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Branch, 'id'>) }));
+          setBranches(loadedBranches);
+          setActiveBranchId((prev) => (prev && loadedBranches.some((b) => b.id === prev) ? prev : loadedBranches[0]?.id || ''));
+          markReady('branches');
+        },
+        handleSyncError('branches')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'members'), limit(50)),
+        (snap) => setMembers(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Member, 'id'>) }))),
+        handleSyncError('members')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'products'), limit(200)),
+        (snap) => {
+          setProducts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Product, 'id'>) })));
+          markReady('products');
+        },
+        handleSyncError('products')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'serials'), limit(200)),
+        (snap) => setSerials(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SerialItem, 'id'>) }))),
+        handleSyncError('serials')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'stockMovements'), orderBy('createdAt', 'desc'), limit(100)),
+        (snap) => setStockMovements(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<StockMovement, 'id'>) }))),
+        handleSyncError('stockMovements')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'shifts'), orderBy('openedAt', 'desc'), limit(40)),
+        (snap) => {
+          setShifts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Shift, 'id'>) })));
+          markReady('shifts');
+        },
+        handleSyncError('shifts')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'sales'), orderBy('createdAt', 'desc'), limit(150)),
+        (snap) => {
+          setSales(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Sale, 'id'>) })));
+          markReady('sales');
+        },
+        handleSyncError('sales')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'tickets'), limit(50)),
+        (snap) => setTickets(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Ticket, 'id'>) }))),
+        handleSyncError('tickets')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'returns'), orderBy('createdAt', 'desc'), limit(80)),
+        (snap) => setReturns(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<SaleReturn, 'id'>) }))),
+        handleSyncError('returns')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'customers'), limit(150)),
+        (snap) => {
+          setCustomers(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Customer, 'id'>) })));
+          markReady('customers');
+        },
+        handleSyncError('customers')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'suppliers'), limit(100)),
+        (snap) => setSuppliers(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Supplier, 'id'>) }))),
+        handleSyncError('suppliers')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'ledgerEntries'), orderBy('createdAt', 'desc'), limit(120)),
+        (snap) => setLedgerEntries(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<LedgerEntry, 'id'>) }))),
+        handleSyncError('ledgerEntries')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'purchaseOrders'), orderBy('createdAt', 'desc'), limit(80)),
+        (snap) => setPurchaseOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PurchaseOrder, 'id'>) }))),
+        handleSyncError('purchaseOrders')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'orders'), orderBy('createdAt', 'desc'), limit(100)),
+        (snap) => {
+          setOrders(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Order, 'id'>) })));
+          markReady('orders');
+        },
+        handleSyncError('orders')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'accounts'), limit(60)),
+        (snap) => setAccounts(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<Account, 'id'>) }))),
+        handleSyncError('accounts')
+      )
+    );
+
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, base, 'journalEntries'), orderBy('postedAt', 'desc'), limit(150)),
+        (snap) => setJournals(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<JournalEntry, 'id'>) }))),
+        handleSyncError('journalEntries')
+      )
+    );
+
+    const safetyTimer = window.setTimeout(() => setLoadingData(false), 6000);
+
+    return () => {
+      window.clearTimeout(safetyTimer);
+      unsubs.forEach((unsub) => unsub());
+    };
+  }, [authReady, user, userProfile?.activeTenantId]);
 
   const signInWithGoogle = useCallback(async () => {
     setErrorBanner(null);
@@ -384,14 +619,25 @@ export function useRetailStore() {
       });
     }
 
-    batch.set(doc(db, 'users', user.uid), {
-      uid: user.uid,
-      email: user.email || '',
-      displayName: (user.displayName || user.email || 'Owner').slice(0, 120),
-      activeTenantId: tenantId,
-      createdAt: now,
-      updatedAt: now,
-    });
+    const userRef = doc(db, 'users', user.uid);
+    const existingUserSnap = await getDoc(userRef);
+    const displayName = (user.displayName || user.email || 'Owner').slice(0, 120);
+    if (existingUserSnap.exists()) {
+      batch.update(userRef, {
+        displayName,
+        activeTenantId: tenantId,
+        updatedAt: now,
+      });
+    } else {
+      batch.set(userRef, {
+        uid: user.uid,
+        email: user.email || '',
+        displayName,
+        activeTenantId: tenantId,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
 
     try {
       await batch.commit();
@@ -848,6 +1094,35 @@ export function useRetailStore() {
     saveOfflineQueue(remaining);
     return { synced, failed: remaining.length };
   }, [isOnline, offlineQueue, completeSale]);
+
+  // Automatically flush queued offline sales when internet connectivity returns or app regains focus
+  useEffect(() => {
+    if (!isOnline || !tenant?.id || !user?.uid || offlineQueue.length === 0) {
+      if (!isOnline) autoSyncAttemptedRef.current = '';
+      return;
+    }
+    const queueKey = `${tenant.id}:${offlineQueue.map((q) => q.idempotencyKey).join(',')}`;
+    if (autoSyncAttemptedRef.current === queueKey) return;
+    autoSyncAttemptedRef.current = queueKey;
+    void syncOfflineQueue();
+  }, [isOnline, tenant?.id, user?.uid, offlineQueue, syncOfflineQueue]);
+
+  useEffect(() => {
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine && tenant?.id && user?.uid) {
+        if (offlineQueue.length > 0) {
+          autoSyncAttemptedRef.current = '';
+          void syncOfflineQueue();
+        }
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    return () => {
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+    };
+  }, [tenant?.id, user?.uid, offlineQueue.length, syncOfflineQueue]);
 
   const holdTicket = useCallback(async (input: {
     label: string;

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -42,6 +42,20 @@ const CHART_COLORS = ['#FF6B1A', '#10B981', '#6366F1', '#F43F5E', '#0EA5E9', '#F
 export function DashboardPage({ store, onNavigate }: Props) {
   const { lang, t, money, num } = useI18n();
   const isBn = lang === 'bn';
+  const [seeding, setSeeding] = useState(false);
+  const [seedError, setSeedError] = useState<string | null>(null);
+
+  const handleLoadSample = async () => {
+    setSeedError(null);
+    setSeeding(true);
+    try {
+      await store.loadSampleData();
+    } catch (err) {
+      setSeedError(err instanceof Error ? err.message : isBn ? 'নমুনা ডেটা লোড করা যায়নি।' : 'Failed to load sample data.');
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const statements = useMemo(() => computeAccountingStatements(store.journals), [store.journals]);
 
@@ -56,13 +70,14 @@ export function DashboardPage({ store, onNavigate }: Props) {
   );
 
   const lowStockItems = useMemo(
-    () => store.products.filter((p) => p.active && p.stockQty <= p.reorderPoint),
+    () => store.products.filter((p) => p.active !== false && p.stockQty <= p.reorderPoint),
     [store.products]
   );
 
   const expiringItems = useMemo(
     () =>
       store.products.filter((p) => {
+        if (p.active === false) return false;
         const days = daysUntilExpiry(p.expiryDate);
         return days !== null && days <= 90;
       }),
@@ -249,8 +264,9 @@ export function DashboardPage({ store, onNavigate }: Props) {
           {!store.tenant?.seeded && store.products.length === 0 && (
             <button
               type="button"
-              onClick={() => void store.loadSampleData()}
-              className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/30 text-white whitespace-nowrap active:scale-95"
+              disabled={seeding}
+              onClick={() => void handleLoadSample()}
+              className="px-4 py-2.5 text-xs font-semibold rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-sm border border-white/30 text-white whitespace-nowrap active:scale-95 disabled:opacity-50"
             >
               {t('loadSampleData')}
             </button>
@@ -265,6 +281,12 @@ export function DashboardPage({ store, onNavigate }: Props) {
           </button>
         </div>
       </div>
+
+      {seedError && (
+        <div className="p-3.5 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-xs font-medium text-rose-700 dark:text-rose-300">
+          {seedError}
+        </div>
+      )}
 
       {/* Vibrant Quick Actions */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -334,8 +356,9 @@ export function DashboardPage({ store, onNavigate }: Props) {
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <button
               type="button"
-              onClick={() => void store.loadSampleData()}
-              className="rf-btn-shine px-5 py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-r from-[#FF6B1A] to-amber-500 text-white shadow-md shadow-orange-500/25 active:scale-95"
+              disabled={seeding}
+              onClick={() => void handleLoadSample()}
+              className="rf-btn-shine px-5 py-2.5 text-sm font-semibold rounded-xl bg-gradient-to-r from-[#FF6B1A] to-amber-500 text-white shadow-md shadow-orange-500/25 active:scale-95 disabled:opacity-50"
             >
               {t('loadSampleData')}
             </button>

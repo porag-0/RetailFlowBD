@@ -28,6 +28,12 @@
       "shortName": "POS",
       "url": "/?tab=pos",
       "chosenIconUrl": "https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/pwa-192x192.png"
+    },
+    {
+      "name": "Inventory",
+      "shortName": "Stock",
+      "url": "/?tab=inventory",
+      "chosenIconUrl": "https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/pwa-192x192.png"
     }
   ],
   "generatorApp": "bubblewrap-cli",

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand tokens matching web app src/index.css -->
+    <color name="brand_primary">#FF6B1A</color>
+    <color name="brand_primary_dark">#E8590C</color>
+    <color name="brand_amber">#F59E0B</color>
+    <color name="brand_rose">#F43F5E</color>
+    <color name="brand_soft">#FFF1E6</color>
+
+    <!-- Canvas & surface tokens matching .rf-canvas light mode -->
+    <color name="canvas_bg">#F6F8FC</color>
+    <color name="canvas_glow_orange">#FFF1E6</color>
+    <color name="canvas_glow_indigo">#EEF2FF</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_header">#F2FFFFFF</color>
+    <color name="surface_muted">#F1F5F9</color>
+    <color name="surface_warm">#FFF7ED</color>
+    <color name="surface_dark">#0F172A</color>
+    <color name="border_subtle">#E2E8F0</color>
+    <color name="border_brand">#FED7AA</color>
+
+    <!-- Text tokens -->
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_muted">#64748B</color>
+
+    <!-- Section icon tints matching web App.tsx NAV_ITEMS -->
+    <color name="accent_emerald">#10B981</color>
+    <color name="accent_emerald_soft">#ECFDF5</color>
+    <color name="accent_emerald_text">#047857</color>
+    <color name="accent_indigo">#6366F1</color>
+    <color name="accent_indigo_soft">#EEF2FF</color>
+    <color name="accent_amber_soft">#FFFBEB</color>
+    <color name="accent_amber_text">#B45309</color>
+    <color name="accent_rose_soft">#FFF1F2</color>
+    <color name="accent_rose_text">#BE123C</color>
+
+    <color name="white">#FFFFFF</color>
+</resources>

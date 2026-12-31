@@ -60,6 +60,15 @@ export function AiAssistantPage({ store }: Props) {
     };
   };
 
+  const parseJsonSafe = async (res: Response): Promise<Record<string, unknown>> => {
+    const text = await res.text();
+    try {
+      return JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      return { error: res.ok ? 'Unexpected non-JSON response.' : `Server error (${res.status}).` };
+    }
+  };
+
   const snapshot = useMemo(() => {
     const s = computeAccountingStatements(store.journals);
     const soldByProduct = new Map<string, number>();
@@ -112,9 +121,9 @@ export function AiAssistantPage({ store }: Props) {
         headers,
         body: JSON.stringify({ question: promptQuestion, businessName: store.tenant?.name, snapshot }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Assistant request failed.');
-      setChatHistory((prev) => [{ q: question, a: data.answer }, ...prev]);
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(String(data.error || 'Assistant request failed.'));
+      setChatHistory((prev) => [{ q: question, a: String(data.answer || '') }, ...prev]);
       setQuestion('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Request failed.');
@@ -151,10 +160,10 @@ export function AiAssistantPage({ store }: Props) {
         headers,
         body: JSON.stringify({ products: payload }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Forecast failed.');
-      setForecastSummary(data.summary || '');
-      setForecastRecs(data.recommendations || []);
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(String(data.error || 'Forecast failed.'));
+      setForecastSummary(String(data.summary || ''));
+      setForecastRecs(Array.isArray(data.recommendations) ? (data.recommendations as ForecastRec[]) : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Forecast failed.');
     } finally {
@@ -191,9 +200,9 @@ export function AiAssistantPage({ store }: Props) {
           headers,
           body: JSON.stringify({ mimeType: file.type, base64Data }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Invoice OCR failed.');
-        setOcrData(data);
+        const data = await parseJsonSafe(res);
+        if (!res.ok) throw new Error(String(data.error || 'Invoice OCR failed.'));
+        setOcrData(data as unknown as OcrResult);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Invoice OCR failed.');
       } finally {
@@ -214,9 +223,9 @@ export function AiAssistantPage({ store }: Props) {
         headers,
         body: JSON.stringify({ periodLabel: 'Current Snapshot', metrics: snapshot }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Report failed.');
-      setAnomalyData(data);
+      const data = await parseJsonSafe(res);
+      if (!res.ok) throw new Error(String(data.error || 'Report failed.'));
+      setAnomalyData(data as unknown as AnomalyResult);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Report failed.');
     } finally {
@@ -316,21 +325,27 @@ export function AiAssistantPage({ store }: Props) {
       {tab === 'chat' && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-indigo-200/70 dark:border-indigo-900/50 bg-white/95 dark:bg-[#0F172A]/95 p-5 space-y-4 shadow-sm">
-            <form onSubmit={askAssistant} className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                placeholder={isBn ? 'আপনার ব্যবসা সম্পর্কে যেকোনো প্রশ্ন লিখুন...' : "Ask e.g. 'Which products are running low?' or 'How much cash is tied up in stock?'"}
-                className="flex-1 px-4 py-3 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent focus:outline-none focus:ring-2 focus:ring-fuchsia-500/35 focus:border-fuchsia-500"
-              />
-              <button
-                type="submit"
-                disabled={busy}
-                className="rf-btn-shine flex items-center justify-center gap-1.5 px-6 py-3 text-xs font-bold rounded-xl bg-gradient-to-r from-fuchsia-500 to-indigo-600 hover:brightness-105 disabled:opacity-60 text-white shadow-md shadow-fuchsia-500/25 shrink-0 active:scale-95"
-              >
-                <Send className="w-3.5 h-3.5" /> {busy ? (isBn ? 'ভাবছি...' : 'Thinking...') : t('askBtn')}
-              </button>
+            <form onSubmit={askAssistant} className="space-y-2">
+              <label className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                {isBn ? 'আপনার ব্যবসা নিয়ে প্রশ্ন লিখুন' : 'Ask a question about your business'}
+              </label>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  aria-label={isBn ? 'ব্যবসা সম্পর্কিত প্রশ্ন' : 'Question about your business'}
+                  placeholder={isBn ? 'যেমন: কোন পণ্যগুলো দ্রুত শেষ হয়ে যাচ্ছে?' : "Ask e.g. 'Which products are running low?' or 'How much cash is tied up in stock?'"}
+                  className="flex-1 px-4 py-3 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-transparent focus:outline-none focus:ring-2 focus:ring-fuchsia-500/35 focus:border-fuchsia-500"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="rf-btn-shine flex items-center justify-center gap-1.5 px-6 py-3 text-xs font-bold rounded-xl bg-gradient-to-r from-fuchsia-500 to-indigo-600 hover:brightness-105 disabled:opacity-60 text-white shadow-md shadow-fuchsia-500/25 shrink-0 active:scale-95"
+                >
+                  <Send className="w-3.5 h-3.5" /> {busy ? (isBn ? 'ভাবছি...' : 'Thinking...') : t('askBtn')}
+                </button>
+              </div>
             </form>
             <div className="flex flex-wrap gap-2 text-xs">
               {presets.map((preset) => (
@@ -423,10 +438,10 @@ export function AiAssistantPage({ store }: Props) {
                   : 'Upload a photo or scan of a supplier bill to extract line items for human review.'}
               </p>
             </div>
-            <label className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#FF7A1A] text-white cursor-pointer shrink-0">
+            <label className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#FF7A1A] text-white shrink-0 ${busy ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}>
               <Upload className="w-3.5 h-3.5" />
               {busy ? (isBn ? 'পড়া হচ্ছে...' : 'Reading invoice...') : t('uploadInvoiceBtn')}
-              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={handleInvoiceUpload} className="hidden" />
+              <input type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={handleInvoiceUpload} className="hidden" />
             </label>
           </div>
           {ocrData && (

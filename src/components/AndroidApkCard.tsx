@@ -69,7 +69,7 @@ export function AndroidApkCard() {
           </p>
           <p className="text-[11px] text-orange-800/80 dark:text-orange-200/80 max-w-2xl">
             {isBn
-              ? 'ওয়েব ও অ্যান্ড্রয়েড APK একই ব্যাকএন্ড এবং রিয়েল-টাইম ডেটাবেসে সংযুক্ত থাকে — সব বিক্রি, স্টক ও হিসাব তাৎক্ষণিকভাবে সিঙ্ক হয়।'
+              ? 'ওয়েব ও অ্যান্ড্রয়েড অ্যাপ একই সার্ভারে যুক্ত থাকে — সব বিক্রি, মজুদ ও হিসাব-নিকাশ সাথে সাথে আপডেট হয়।'
               : 'Web and Android APK share the exact same backend and real-time database — every sale, stock update, and ledger entry syncs instantly across devices.'}
           </p>
         </div>
@@ -100,7 +100,7 @@ export function AndroidApkCard() {
               className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:brightness-105 active:scale-[0.99] shadow-sm whitespace-nowrap"
             >
               <Download className="w-4 h-4" />
-              {isBn ? 'Android APK ডাউনলোড করুন' : 'Download Android APK'}
+              {isBn ? 'অ্যান্ড্রয়েড অ্যাপ (APK) ডাউনলোড' : 'Download Android APK'}
             </a>
           </>
         ) : (
@@ -110,7 +110,7 @@ export function AndroidApkCard() {
                 {status === null
                   ? isBn ? 'APK অবস্থা যাচাই করা হচ্ছে...' : 'Checking Android APK status...'
                   : isBn
-                  ? 'APK ডাউনলোড স্লট প্রস্তুত — সাইনড APK এখনও আপলোড করা হয়নি'
+                  ? 'ডাউনলোডের জায়গা প্রস্তুত — সাইন করা APK ফাইল এখনও আপলোড করা হয়নি'
                   : 'Direct APK download endpoint is live — signed APK not uploaded yet'}
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400">

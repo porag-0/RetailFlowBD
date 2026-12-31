@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "bd.retailflow.app",
+      "sha256_cert_fingerprints": [
+        "A9:42:07:D6:4F:14:3B:A2:37:F9:B1:FF:00:A8:AC:0F:A2:05:CD:6D:9E:EC:31:96:62:7B:8F:65:4D:3C:02:66"
+      ]
+    }
+  }
+]

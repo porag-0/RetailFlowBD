@@ -1,0 +1,97 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Configurable live backend host. Override with:
+//   gradle assembleRelease -PbackendHost=your-custom-domain.com
+def defaultHost = 'ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app'
+def rawHost = project.hasProperty('backendHost') ? project.property('backendHost').toString() : defaultHost
+def backendHost = rawHost.replaceFirst('^https?://', '').replaceFirst('/+$', '')
+def baseUrl = "https://${backendHost}"
+
+def appVersionName = project.hasProperty('appVersionName') ? project.property('appVersionName').toString() : '1.0.0'
+def appVersionCode = project.hasProperty('appVersionCode') ? project.property('appVersionCode').toString().toInteger() : 1
+
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+def keystorePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+def keyAliasName = System.getenv('ANDROID_KEY_ALIAS') ?: 'retailflow'
+def keyPasswordValue = System.getenv('ANDROID_KEY_PASSWORD') ?: keystorePassword
+def hasReleaseKeystore = keystorePath != null && !keystorePath.trim().isEmpty() && file(keystorePath).exists() && keystorePassword != null && !keystorePassword.isEmpty()
+
+android {
+    namespace 'bd.retailflow.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'bd.retailflow.app'
+        minSdk 24
+        targetSdk 35
+        versionCode appVersionCode
+        versionName appVersionName
+
+        buildConfigField 'String', 'BACKEND_HOST', "\"${backendHost}\""
+        buildConfigField 'String', 'BASE_URL', "\"${baseUrl}\""
+        buildConfigField 'String', 'API_HEALTH_URL', "\"${baseUrl}/api/health\""
+        buildConfigField 'String', 'FIREBASE_PROJECT_ID', '"firm-implement-76pck"'
+        buildConfigField 'String', 'FIRESTORE_DATABASE_ID', '"ai-studio-retailflowbd-53450cf9-e5bd-446c-8c40-69978dcac31b"'
+        buildConfigField 'String', 'AUTH_DOMAIN', '"firm-implement-76pck.firebaseapp.com"'
+
+        def assetStatementsJson = "[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"${baseUrl}\"}}]"
+        def assetStatementsXml = assetStatementsJson.replace('"', '&quot;')
+
+        manifestPlaceholders = [
+            hostName       : backendHost,
+            defaultUrl     : "${baseUrl}/",
+            assetStatements: assetStatementsXml
+        ]
+
+        resValue 'string', 'backend_host', backendHost
+        resValue 'string', 'default_url', "${baseUrl}/"
+        resValue 'string', 'asset_statements', assetStatementsXml
+        resValue 'string', 'full_scope', "${baseUrl}/"
+        resValue 'string', 'web_manifest_url', "${baseUrl}/manifest.webmanifest"
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(keystorePath)
+                storePassword keystorePassword
+                keyAlias keyAliasName
+                keyPassword keyPasswordValue
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
+        }
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.browser:browser:1.8.0'
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

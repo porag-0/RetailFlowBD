@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, ExternalLink, Loader2, MessageCircle, Printer, Send, X } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, Image as ImageIcon, Loader2, MessageCircle, Printer, Send, Share2, X } from 'lucide-react';
 import { Branch, Sale, Tenant } from '../types/retail';
 import { formatBDT, toBanglaDigits } from '../lib/retailEngine';
 import { formatTimestamp } from '../lib/firebase';
@@ -13,6 +13,12 @@ import {
   normalizeWhatsAppPhone,
   sendWhatsAppReceiptViaApi,
 } from '../lib/whatsapp';
+import {
+  canShareReceiptFile,
+  downloadReceiptJpg,
+  generateReceiptJpgBlob,
+  shareReceiptJpg,
+} from '../lib/receiptImage';
 
 interface Props {
   sale: Sale;
@@ -42,17 +48,22 @@ export function ReceiptModal({
   const [waSending, setWaSending] = useState(initialWaSending);
   const [waResult, setWaResult] = useState<WhatsAppSendResult | null>(initialWaResult);
   const [copied, setCopied] = useState(false);
+  const [jpgBusy, setJpgBusy] = useState(false);
+  const [jpgNote, setJpgNote] = useState('');
   const isBn = lang === 'bn';
+  const canShareJpg = useMemo(() => canShareReceiptFile(), []);
+
+  useEffect(() => {
+    setWaPhone(customerPhone || extractWhatsAppPhoneFromNote(sale.note) || '');
+  }, [sale.id, sale.note, customerPhone]);
 
   useEffect(() => {
     setWaSending(initialWaSending);
   }, [initialWaSending]);
 
   useEffect(() => {
-    if (initialWaResult) {
-      setWaResult(initialWaResult);
-    }
-  }, [initialWaResult]);
+    setWaResult(initialWaResult);
+  }, [initialWaResult, sale.id]);
 
   const fmt = (n: number) => (isBn ? `৳${toBanglaDigits(n.toFixed(2))}` : formatBDT(n, true));
   const normalizedPhone = useMemo(() => normalizeWhatsAppPhone(waPhone), [waPhone]);
@@ -60,6 +71,12 @@ export function ReceiptModal({
     () => buildWhatsAppReceiptText({ sale, tenant, branch, lang }),
     [sale, tenant, branch, lang]
   );
+  const receiptCaption = useMemo(() => {
+    const storeName = branch?.receiptHeader || tenant?.name || 'RetailFlow BD';
+    return isBn
+      ? `${storeName} — রসিদ ${sale.invoiceNo} | মোট: ${fmt(sale.grandTotal)}`
+      : `${storeName} — Receipt ${sale.invoiceNo} | Total: ${fmt(sale.grandTotal)}`;
+  }, [branch?.receiptHeader, tenant?.name, sale.invoiceNo, sale.grandTotal, isBn]);
   const waUrl = useMemo(
     () => (normalizedPhone ? buildWhatsAppUrl(normalizedPhone, receiptText) : ''),
     [normalizedPhone, receiptText]
@@ -69,13 +86,60 @@ export function ReceiptModal({
     if (!normalizedPhone) return;
     setWaSending(true);
     setWaResult(null);
-    const result = await sendWhatsAppReceiptViaApi({
-      phone: normalizedPhone,
-      message: receiptText,
-      invoiceNo: sale.invoiceNo,
-    });
-    setWaSending(false);
-    setWaResult(result);
+    setJpgNote('');
+    try {
+      const jpgAsset = await generateReceiptJpgBlob({ sale, tenant, branch, lang, paper });
+      const result = await sendWhatsAppReceiptViaApi({
+        phone: normalizedPhone,
+        message: receiptText,
+        caption: receiptCaption,
+        imageBase64: jpgAsset.base64,
+        invoiceNo: sale.invoiceNo,
+      });
+      setWaResult(result);
+    } catch (err) {
+      setWaResult({
+        ok: false,
+        mode: 'error',
+        to: normalizedPhone,
+        error: err instanceof Error ? err.message : 'Failed to generate receipt JPG.',
+      });
+    } finally {
+      setWaSending(false);
+    }
+  };
+
+  const handleDownloadJpg = async () => {
+    setJpgBusy(true);
+    setJpgNote('');
+    try {
+      const fileName = await downloadReceiptJpg({ sale, tenant, branch, lang, paper });
+      setJpgNote(isBn ? `রসিদের ছবি ডাউনলোড হয়েছে: ${fileName}` : `Saved ${fileName}`);
+    } catch (err) {
+      setJpgNote(err instanceof Error ? err.message : 'Failed to save JPG.');
+    } finally {
+      setJpgBusy(false);
+    }
+  };
+
+  const handleShareJpg = async () => {
+    setJpgBusy(true);
+    setJpgNote('');
+    try {
+      const status = await shareReceiptJpg({ sale, tenant, branch, lang, paper, caption: receiptCaption });
+      if (status === 'unsupported') {
+        await downloadReceiptJpg({ sale, tenant, branch, lang, paper });
+        setJpgNote(
+          isBn
+            ? 'এই ব্রাউজারে সরাসরি ছবি শেয়ার করা যায় না — ছবিটি ডাউনলোড হয়েছে, হোয়াটসঅ্যাপে পাঠান।'
+            : 'Direct file share not supported on this browser — JPG downloaded so you can attach it in WhatsApp.'
+        );
+      }
+    } catch (err) {
+      setJpgNote(err instanceof Error ? err.message : 'Failed to share JPG.');
+    } finally {
+      setJpgBusy(false);
+    }
   };
 
   const handleCopyText = async () => {
@@ -94,7 +158,7 @@ export function ReceiptModal({
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800 no-print">
           <div className="flex items-center gap-3">
             <h2 className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
-              {isBn ? 'রসিদ / ইনভয়েস' : 'Receipt Preview'}
+              {isBn ? 'রসিদ দেখুন' : 'Receipt Preview'}
             </h2>
             <div className="flex items-center gap-1 p-0.5 bg-neutral-100 dark:bg-neutral-800 rounded-md text-xs">
               {(['58', '80', 'a4'] as const).map((p) => (
@@ -255,7 +319,10 @@ export function ReceiptModal({
             {!waSending && waResult?.ok && waResult.mode === 'sent' && (
               <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                 <Check className="w-3.5 h-3.5" />
-                {t('waSentOk')} ({waResult.to ? formatWhatsAppDisplayPhone(waResult.to) : ''})
+                {waResult.format === 'image'
+                  ? isBn ? 'রসিদের ছবি পাঠানো হয়েছে' : 'Receipt JPG sent'
+                  : t('waSentOk')}{' '}
+                ({waResult.to ? formatWhatsAppDisplayPhone(waResult.to) : ''})
               </span>
             )}
           </div>
@@ -275,24 +342,28 @@ export function ReceiptModal({
               onClick={() => void handleSendViaApi()}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white shadow-sm active:scale-95"
             >
-              <Send className="w-3.5 h-3.5" />
-              {t('waSendApiBtn')}
+              {waSending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              {isBn ? 'ছবি পাঠান (স্বয়ংক্রিয়)' : 'Send JPG (API)'}
             </button>
-            {waUrl ? (
+            <button
+              type="button"
+              disabled={jpgBusy}
+              onClick={() => void handleShareJpg()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-[#25D366] hover:bg-[#1EB958] disabled:opacity-45 text-white shadow-sm active:scale-95"
+            >
+              {canShareJpg ? <Share2 className="w-3.5 h-3.5" /> : <ImageIcon className="w-3.5 h-3.5" />}
+              {isBn ? 'রসিদের ছবি শেয়ার' : 'Share JPG'}
+            </button>
+            {waUrl && (
               <a
                 href={waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-[#25D366] hover:bg-[#1EB958] text-white shadow-sm active:scale-95"
+                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-xl border border-emerald-300 dark:border-emerald-800 bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 active:scale-95"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
-                {t('waOpenBtn')}
+                {isBn ? 'হোয়াটসঅ্যাপ চ্যাট' : 'Chat'}
               </a>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-400">
-                <ExternalLink className="w-3.5 h-3.5" />
-                {t('waOpenBtn')}
-              </span>
             )}
             <button
               type="button"
@@ -304,24 +375,38 @@ export function ReceiptModal({
             </button>
           </div>
 
+          {jpgNote && (
+            <p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-200">{jpgNote}</p>
+          )}
           {waPhone.trim().length > 0 && !normalizedPhone && (
             <p className="text-[11px] text-rose-600 dark:text-rose-400">{t('waInvalidPhone')}</p>
           )}
           {!waSending && waResult?.mode === 'not_configured' && (
-            <p className="text-[11px] text-amber-800 dark:text-amber-300">{t('waNotConfigured')}</p>
+            <p className="text-[11px] text-amber-800 dark:text-amber-300">
+              {waResult.note || t('waNotConfigured')}
+            </p>
           )}
           {!waSending && waResult?.mode === 'error' && waResult.error && (
             <p className="text-[11px] text-rose-600 dark:text-rose-400">{waResult.error}</p>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-neutral-200 dark:border-neutral-800 no-print">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-neutral-200 dark:border-neutral-800 no-print">
           <button
             type="button"
             onClick={onClose}
             className="px-4 py-2 text-xs font-medium text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 rounded-lg hover:bg-neutral-50 dark:hover:bg-neutral-800"
           >
             {isBn ? 'বন্ধ করুন' : 'Close'}
+          </button>
+          <button
+            type="button"
+            disabled={jpgBusy}
+            onClick={() => void handleDownloadJpg()}
+            className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 rounded-lg disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {isBn ? 'ছবি ডাউনলোড' : 'Download JPG'}
           </button>
           <button
             type="button"

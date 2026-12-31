@@ -104,27 +104,45 @@ export function SettingsPage({ store }: Props) {
       <div className="grid lg:grid-cols-2 gap-5">
         <form onSubmit={handleSaveOrg} className="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-white/95 dark:bg-[#0F172A]/95 p-5 space-y-3 text-xs shadow-sm">
           <h2 className="font-display text-sm font-semibold">{t('orgProfileTitle')}</h2>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={isBn ? 'প্রতিষ্ঠানের নাম' : 'Business Name'} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-          <div className="grid grid-cols-2 gap-2">
-            <input value={binNumber} onChange={(e) => setBinNumber(e.target.value)} placeholder={isBn ? 'বিআইএন / ট্যাক্স আইডি' : 'BIN / Tax ID'} className="px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <input type="number" step="0.5" value={vatDefaultRate} onChange={(e) => setVatDefaultRate(e.target.value)} placeholder={isBn ? 'ডিফল্ট ভ্যাট %' : 'Default VAT %'} className="px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+          <div>
+            <label className="block text-neutral-500 mb-1">{isBn ? 'প্রতিষ্ঠানের নাম' : 'Business Name'}</label>
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={isBn ? 'যেমন: রহমান স্টোর' : 'e.g. Rahman Store'} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t('phone')} className="px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-            <select
-              value={language}
-              onChange={(e) => {
-                const next = e.target.value as 'en' | 'bn';
-                setLanguage(next);
-                setLang(next);
-              }}
-              className="px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
-            >
-              <option value="en">English (UI &amp; Receipts)</option>
-              <option value="bn">বাংলা (ইন্টারফেস ও রসিদ)</option>
-            </select>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'বিআইএন / ট্যাক্স আইডি' : 'BIN / Tax ID'}</label>
+              <input value={binNumber} onChange={(e) => setBinNumber(e.target.value)} placeholder="001234567-0101" className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'ডিফল্ট ভ্যাট হার (%)' : 'Default VAT Rate (%)'}</label>
+              <input type="number" step="0.5" min="0" max="100" value={vatDefaultRate} onChange={(e) => setVatDefaultRate(e.target.value)} placeholder="5" className="w-full px-3 py-2.5 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
           </div>
-          <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={t('address')} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-neutral-500 mb-1">{t('phone')}</label>
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="017XXXXXXXX" className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+            </div>
+            <div>
+              <label className="block text-neutral-500 mb-1">{isBn ? 'ভাষা (অ্যাপ ও রসিদ)' : 'Language (App & Receipts)'}</label>
+              <select
+                value={language}
+                onChange={(e) => {
+                  const next = e.target.value as 'en' | 'bn';
+                  setLanguage(next);
+                  setLang(next);
+                }}
+                className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent"
+              >
+                <option value="en">English (UI &amp; Receipts)</option>
+                <option value="bn">বাংলা (ইন্টারফেস ও রসিদ)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="block text-neutral-500 mb-1">{t('address')}</label>
+            <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder={isBn ? 'দোকানের পূর্ণ ঠিকানা' : 'Full store address'} className="w-full px-3 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+          </div>
           <div className="flex items-center justify-between pt-2">
             <span className="text-emerald-600 font-medium">{savedMsg}</span>
             <button type="submit" disabled={busy} className="px-4 py-2 font-semibold rounded-xl bg-[#FF7A1A] text-white disabled:opacity-50">{t('saveProfileBtn')}</button>
@@ -228,12 +246,24 @@ export function SettingsPage({ store }: Props) {
             </div>
           ))}
         </div>
-        <form onSubmit={handleAddBranch} className="grid sm:grid-cols-5 gap-2 text-xs pt-2 border-t border-neutral-200 dark:border-neutral-800">
-          <input required placeholder={isBn ? 'শাখার নাম' : 'Branch Name'} value={brName} onChange={(e) => setBrName(e.target.value)} className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-          <input required placeholder={isBn ? 'কোড (DHK-02)' : 'Code (DHK-02)'} value={brCode} onChange={(e) => setBrCode(e.target.value)} className="px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-          <input placeholder={t('address')} value={brAddress} onChange={(e) => setBrAddress(e.target.value)} className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-          <input placeholder={t('phone')} value={brPhone} onChange={(e) => setBrPhone(e.target.value)} className="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-          <button type="submit" className="px-4 py-2 font-semibold rounded-xl bg-neutral-900 dark:bg-[#FF7A1A] text-white">{t('addBranchBtn')}</button>
+        <form onSubmit={handleAddBranch} className="grid sm:grid-cols-5 gap-2 items-end text-xs pt-3 border-t border-neutral-200 dark:border-neutral-800">
+          <div>
+            <label className="block text-neutral-500 mb-1">{isBn ? 'শাখার নাম *' : 'Branch Name *'}</label>
+            <input required placeholder={isBn ? 'যেমন: উত্তরা শাখা' : 'e.g. Uttara Branch'} value={brName} onChange={(e) => setBrName(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+          </div>
+          <div>
+            <label className="block text-neutral-500 mb-1">{isBn ? 'শাখার কোড *' : 'Branch Code *'}</label>
+            <input required placeholder="DHK-02" value={brCode} onChange={(e) => setBrCode(e.target.value)} className="w-full px-3 py-2 font-mono rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+          </div>
+          <div>
+            <label className="block text-neutral-500 mb-1">{t('address')}</label>
+            <input placeholder={isBn ? 'শাখার ঠিকানা' : 'Branch address'} value={brAddress} onChange={(e) => setBrAddress(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+          </div>
+          <div>
+            <label className="block text-neutral-500 mb-1">{t('phone')}</label>
+            <input placeholder="017XXXXXXXX" value={brPhone} onChange={(e) => setBrPhone(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-transparent" />
+          </div>
+          <button type="submit" disabled={busy} className="px-4 py-2 font-semibold rounded-xl bg-neutral-900 dark:bg-[#FF7A1A] text-white h-[38px] disabled:opacity-50">{t('addBranchBtn')}</button>
         </form>
       </div>
 

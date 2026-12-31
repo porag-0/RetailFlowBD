@@ -23,7 +23,6 @@ export function PWAInstallButton({ variant = 'compact' }: Props) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!showGuide) return;
     let active = true;
     fetch('/api/app/apk-status')
       .then((res) => (res.ok ? res.json() : null))
@@ -31,16 +30,20 @@ export function PWAInstallButton({ variant = 'compact' }: Props) {
         if (active && data) setApkStatus(data);
       })
       .catch(() => {
-        if (active) setApkStatus({ available: false, fileName: 'RetailFlow-BD.apk', sizeBytes: null, downloadUrl: null });
+        if (active) {
+          setApkStatus({ available: false, fileName: 'RetailFlow-BD.apk', sizeBytes: null, downloadUrl: null });
+        }
       });
     return () => {
       active = false;
     };
-  }, [showGuide]);
+  }, []);
 
   if (isInstalled) {
     return null;
   }
+
+  const apkReady = Boolean(apkStatus?.available && apkStatus.downloadUrl);
 
   const handleClick = () => {
     if (isInstallable) {
@@ -63,24 +66,49 @@ export function PWAInstallButton({ variant = 'compact' }: Props) {
     }
   };
 
-  const buttonLabel = isIOS ? t('installAppIos') : t('installApp');
+  const buttonLabel = apkReady
+    ? isBn
+      ? 'APK ডাউনলোড'
+      : 'Download APK'
+    : isIOS
+    ? t('installAppIos')
+    : t('installApp');
+
+  const apkSizeLabel =
+    apkStatus?.sizeBytes && apkStatus.sizeBytes > 0
+      ? ` (${(apkStatus.sizeBytes / (1024 * 1024)).toFixed(1)} MB)`
+      : '';
+
+  const buttonClass =
+    variant === 'full'
+      ? 'rf-btn-shine w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B1A] via-orange-500 to-rose-500 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-orange-500/25 hover:brightness-105 active:scale-[0.98]'
+      : 'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF6B1A] to-rose-500 px-3 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/25 hover:brightness-105 active:scale-95 whitespace-nowrap';
 
   return (
     <>
-      <button
-        type="button"
-        onClick={handleClick}
-        className={
-          variant === 'full'
-            ? 'rf-btn-shine w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF6B1A] via-orange-500 to-rose-500 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-orange-500/25 hover:brightness-105 active:scale-[0.98]'
-            : 'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#FF6B1A] to-rose-500 px-3 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/25 hover:brightness-105 active:scale-95 whitespace-nowrap'
-        }
-        title={buttonLabel}
-        aria-label={buttonLabel}
-      >
-        <Download className="w-3.5 h-3.5 shrink-0" />
-        <span className={variant === 'compact' ? 'hidden sm:inline' : ''}>{buttonLabel}</span>
-      </button>
+      {apkReady && apkStatus?.downloadUrl ? (
+        <a
+          href={apkStatus.downloadUrl}
+          download={apkStatus.fileName}
+          className={buttonClass}
+          title={`${buttonLabel}${apkSizeLabel}`}
+          aria-label={`${buttonLabel}${apkSizeLabel}`}
+        >
+          <Download className="w-3.5 h-3.5 shrink-0" />
+          <span className={variant === 'compact' ? 'hidden sm:inline' : ''}>{buttonLabel}</span>
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={handleClick}
+          className={buttonClass}
+          title={buttonLabel}
+          aria-label={buttonLabel}
+        >
+          <Download className="w-3.5 h-3.5 shrink-0" />
+          <span className={variant === 'compact' ? 'hidden sm:inline' : ''}>{buttonLabel}</span>
+        </button>
+      )}
 
       {showGuide && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
