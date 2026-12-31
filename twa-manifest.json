@@ -1,0 +1,47 @@
+{
+  "packageId": "bd.retailflow.app",
+  "host": "ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app",
+  "name": "RetailFlow BD",
+  "launcherName": "RetailFlow",
+  "display": "standalone",
+  "themeColor": "#FF6B1A",
+  "themeColorDark": "#0F172A",
+  "navigationColor": "#FFF7ED",
+  "navigationColorDark": "#0F172A",
+  "navigationDividerColor": "#FFF7ED",
+  "navigationDividerColorDark": "#0F172A",
+  "backgroundColor": "#FFF7ED",
+  "enableNotifications": false,
+  "startUrl": "/",
+  "iconUrl": "https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/pwa-512x512.png",
+  "maskableIconUrl": "https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/pwa-maskable-512x512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "retailflow"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Open POS",
+      "shortName": "POS",
+      "url": "/?tab=pos",
+      "chosenIconUrl": "https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/pwa-192x192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://ais-pre-4emxxfzgbskeyfbcappz2s-674995918499.asia-southeast1.run.app/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": []
+}

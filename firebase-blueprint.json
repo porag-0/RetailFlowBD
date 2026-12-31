@@ -1,0 +1,412 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and active workspace reference",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "activeTenantId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "activeTenantId", "createdAt", "updatedAt"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "Retail business organization profile and VAT/plan settings",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "binNumber": { "type": "string", "maxLength": 64 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "currency": { "type": "string", "enum": ["BDT", "USD"] },
+        "language": { "type": "string", "enum": ["en", "bn"] },
+        "vatDefaultRate": { "type": "number" },
+        "planId": { "type": "string", "enum": ["starter", "growth", "enterprise"] },
+        "status": { "type": "string", "enum": ["active", "trial", "suspended"] },
+        "maxBranches": { "type": "integer" },
+        "maxUsers": { "type": "integer" },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerUid", "currency", "language", "vatDefaultRate", "planId", "status", "maxBranches", "maxUsers", "seeded", "createdAt", "updatedAt"]
+    },
+    "Member": {
+      "title": "Member",
+      "description": "Tenant RBAC member assignment",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["owner", "manager", "cashier", "accountant", "inventory_clerk"] },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "salesTarget": { "type": "number" },
+        "commissionRate": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "branchId", "active", "salesTarget", "commissionRate", "createdAt", "updatedAt"]
+    },
+    "Branch": {
+      "title": "Branch",
+      "description": "Store location or warehouse",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "code": { "type": "string", "maxLength": 32 },
+        "address": { "type": "string", "maxLength": 240 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "receiptHeader": { "type": "string", "maxLength": 240 },
+        "receiptFooter": { "type": "string", "maxLength": 240 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code", "address", "phone", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Multi-industry retail SKU supporting variants, batch/expiry FEFO, unit conversion, and IMEI tracking",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 160 },
+        "nameBn": { "type": "string", "maxLength": 160 },
+        "sku": { "type": "string", "maxLength": 64 },
+        "barcode": { "type": "string", "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 80 },
+        "industryMode": { "type": "string", "enum": ["standard", "grocery", "pharmacy", "electronics", "clothing", "hardware"] },
+        "unit": { "type": "string", "maxLength": 24 },
+        "altUnit": { "type": "string", "maxLength": 24 },
+        "conversionFactor": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "mrp": { "type": "number" },
+        "vatRate": { "type": "number" },
+        "vatInclusive": { "type": "boolean" },
+        "stockQty": { "type": "number" },
+        "reservedQty": { "type": "number" },
+        "reorderPoint": { "type": "number" },
+        "batchNumber": { "type": "string", "maxLength": 64 },
+        "expiryDate": { "type": "string", "maxLength": 32 },
+        "manufacturer": { "type": "string", "maxLength": 120 },
+        "variantLabel": { "type": "string", "maxLength": 80 },
+        "trackSerial": { "type": "boolean" },
+        "warrantyMonths": { "type": "integer" },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sku", "barcode", "category", "industryMode", "unit", "costPrice", "sellingPrice", "mrp", "vatRate", "vatInclusive", "stockQty", "reservedQty", "reorderPoint", "trackSerial", "warrantyMonths", "branchId", "active", "createdAt", "updatedAt"]
+    },
+    "SerialItem": {
+      "title": "SerialItem",
+      "description": "IMEI or serial-tracked device unit",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "productName": { "type": "string", "maxLength": 160 },
+        "serialNumber": { "type": "string", "maxLength": 80 },
+        "warrantyMonths": { "type": "integer" },
+        "status": { "type": "string", "enum": ["in_stock", "sold", "returned", "warranty"] },
+        "saleId": { "type": "string", "maxLength": 128 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productName", "serialNumber", "warrantyMonths", "status", "branchId", "createdAt", "updatedAt"]
+    },
+    "StockMovement": {
+      "title": "StockMovement",
+      "description": "Immutable inventory ledger record",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "maxLength": 128 },
+        "productName": { "type": "string", "maxLength": 160 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["sale", "return", "receive", "transfer_in", "transfer_out", "adjust", "count"] },
+        "qtyChange": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "productName", "branchId", "type", "qtyChange", "unitCost", "referenceId", "createdBy", "createdAt"]
+    },
+    "Shift": {
+      "title": "Shift",
+      "description": "Cashier shift register and cash reconciliation record",
+      "type": "object",
+      "properties": {
+        "branchId": { "type": "string", "maxLength": 128 },
+        "cashierUid": { "type": "string", "maxLength": 128 },
+        "cashierName": { "type": "string", "maxLength": 120 },
+        "openingCash": { "type": "number" },
+        "cashIn": { "type": "number" },
+        "cashOut": { "type": "number" },
+        "expectedCash": { "type": "number" },
+        "countedCash": { "type": "number" },
+        "variance": { "type": "number" },
+        "status": { "type": "string", "enum": ["open", "closed"] },
+        "note": { "type": "string", "maxLength": 240 },
+        "openedAt": { "type": "string", "format": "date-time" },
+        "closedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["branchId", "cashierUid", "cashierName", "openingCash", "cashIn", "cashOut", "expectedCash", "countedCash", "variance", "status", "openedAt", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Idempotent completed POS invoice",
+      "type": "object",
+      "properties": {
+        "invoiceNo": { "type": "string", "maxLength": 64 },
+        "idempotencyKey": { "type": "string", "maxLength": 128 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "shiftId": { "type": "string", "maxLength": 128 },
+        "cashierUid": { "type": "string", "maxLength": 128 },
+        "cashierName": { "type": "string", "maxLength": 120 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discountTotal": { "type": "number" },
+        "vatTotal": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "cogsTotal": { "type": "number" },
+        "payments": { "type": "array" },
+        "paidTotal": { "type": "number" },
+        "dueTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "partially_refunded", "refunded"] },
+        "discountApprovedBy": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNo", "idempotencyKey", "branchId", "cashierUid", "cashierName", "items", "subtotal", "discountTotal", "vatTotal", "grandTotal", "cogsTotal", "payments", "paidTotal", "dueTotal", "status", "createdAt", "updatedAt"]
+    },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "Suspended/open POS cart ticket",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "maxLength": 100 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "items": { "type": "array" },
+        "discountPercent": { "type": "number" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "branchId", "items", "discountPercent", "createdBy", "createdAt"]
+    },
+    "SaleReturn": {
+      "title": "SaleReturn",
+      "description": "Immutable return/refund/exchange record referencing an original sale",
+      "type": "object",
+      "properties": {
+        "originalSaleId": { "type": "string", "maxLength": 128 },
+        "invoiceNo": { "type": "string", "maxLength": 64 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "maxLength": 240 },
+        "items": { "type": "array" },
+        "refundAmount": { "type": "number" },
+        "refundMethod": { "type": "string", "enum": ["cash", "bkash", "nagad", "rocket", "card", "bank", "store_credit"] },
+        "restock": { "type": "boolean" },
+        "approvedBy": { "type": "string", "maxLength": 120 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["originalSaleId", "invoiceNo", "branchId", "reason", "items", "refundAmount", "refundMethod", "restock", "createdBy", "createdAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "CRM profile, loyalty points, and Bakir Khata receivable balance",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 256 },
+        "segment": { "type": "string", "enum": ["regular", "vip", "wholesale", "online"] },
+        "tier": { "type": "string", "enum": ["bronze", "silver", "gold", "platinum"] },
+        "loyaltyPoints": { "type": "number" },
+        "lifetimeValue": { "type": "number" },
+        "creditLimit": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "marketingConsent": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone", "segment", "tier", "loyaltyPoints", "lifetimeValue", "creditLimit", "balanceDue", "marketingConsent", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Supplier profile and payable balance",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "company": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 256 },
+        "address": { "type": "string", "maxLength": 240 },
+        "leadTimeDays": { "type": "integer" },
+        "balancePayable": { "type": "number" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "company", "phone", "leadTimeDays", "balancePayable", "createdAt", "updatedAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "Immutable Bakir Khata customer/supplier due entry",
+      "type": "object",
+      "properties": {
+        "partyType": { "type": "string", "enum": ["customer", "supplier"] },
+        "partyId": { "type": "string", "maxLength": 128 },
+        "partyName": { "type": "string", "maxLength": 120 },
+        "direction": { "type": "string", "enum": ["debit", "credit"] },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "maxLength": 32 },
+        "reference": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["partyType", "partyId", "partyName", "direction", "amount", "method", "reference", "createdBy", "createdAt"]
+    },
+    "PurchaseOrder": {
+      "title": "PurchaseOrder",
+      "description": "Supplier purchase order with partial receiving and landed cost",
+      "type": "object",
+      "properties": {
+        "poNumber": { "type": "string", "maxLength": 64 },
+        "supplierId": { "type": "string", "maxLength": 128 },
+        "supplierName": { "type": "string", "maxLength": 120 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "landedCost": { "type": "number" },
+        "taxTotal": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "ordered", "partial", "received", "cancelled"] },
+        "expectedDate": { "type": "string", "maxLength": 32 },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["poNumber", "supplierId", "supplierName", "branchId", "items", "subtotal", "landedCost", "taxTotal", "grandTotal", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Omnichannel & social commerce order with BD courier integration fields",
+      "type": "object",
+      "properties": {
+        "orderNo": { "type": "string", "maxLength": 64 },
+        "channel": { "type": "string", "enum": ["facebook", "instagram", "website", "phone", "messenger", "store"] },
+        "fulfillmentType": { "type": "string", "enum": ["courier", "local_delivery", "click_collect", "ship_from_store"] },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerPhone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "branchId": { "type": "string", "maxLength": 128 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryCharge": { "type": "number" },
+        "codAmount": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "packed", "dispatched", "delivered", "failed", "returned", "cancelled"] },
+        "courierProvider": { "type": "string", "enum": ["none", "pathao", "steadfast", "redx", "inhouse"] },
+        "trackingCode": { "type": "string", "maxLength": 80 },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "partial", "paid", "cod_pending", "settled"] },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNo", "channel", "fulfillmentType", "customerName", "customerPhone", "address", "branchId", "items", "subtotal", "deliveryCharge", "codAmount", "grandTotal", "status", "courierProvider", "paymentStatus", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Account": {
+      "title": "Account",
+      "description": "Double-entry Chart of Accounts entry",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 16 },
+        "name": { "type": "string", "maxLength": 120 },
+        "type": { "type": "string", "enum": ["asset", "liability", "equity", "revenue", "expense"] },
+        "balance": { "type": "number" },
+        "isSystem": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "type", "balance", "isSystem", "createdAt", "updatedAt"]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Immutable balanced double-entry accounting journal",
+      "type": "object",
+      "properties": {
+        "entryNo": { "type": "string", "maxLength": 64 },
+        "referenceType": { "type": "string", "enum": ["sale", "return", "purchase", "expense", "payment", "receipt", "adjustment", "opening", "reversal"] },
+        "referenceId": { "type": "string", "maxLength": 128 },
+        "memo": { "type": "string", "maxLength": 240 },
+        "lines": { "type": "array" },
+        "totalDebit": { "type": "number" },
+        "totalCredit": { "type": "number" },
+        "postedBy": { "type": "string", "maxLength": 128 },
+        "postedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["entryNo", "referenceType", "referenceId", "memo", "lines", "totalDebit", "totalCredit", "postedBy", "postedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable sensitive-action audit log",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "maxLength": 64 },
+        "entityType": { "type": "string", "maxLength": 64 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 280 },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "entityType", "entityId", "summary", "actorUid", "actorName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "UserProfile", "description": "Private authenticated user profile" },
+    "/tenants/{tenantId}": { "schema": "Tenant", "description": "Organization workspace profile and configuration" },
+    "/tenants/{tenantId}/members/{memberId}": { "schema": "Member", "description": "Tenant RBAC member assignments" },
+    "/tenants/{tenantId}/branches/{branchId}": { "schema": "Branch", "description": "Branches and warehouses" },
+    "/tenants/{tenantId}/products/{productId}": { "schema": "Product", "description": "Multi-industry SKU catalog" },
+    "/tenants/{tenantId}/serials/{serialId}": { "schema": "SerialItem", "description": "IMEI and serial number tracking" },
+    "/tenants/{tenantId}/stockMovements/{movementId}": { "schema": "StockMovement", "description": "Immutable inventory ledger" },
+    "/tenants/{tenantId}/shifts/{shiftId}": { "schema": "Shift", "description": "Cashier shift register logs" },
+    "/tenants/{tenantId}/sales/{saleId}": { "schema": "Sale", "description": "Idempotent POS sales invoices" },
+    "/tenants/{tenantId}/tickets/{ticketId}": { "schema": "Ticket", "description": "Suspended POS open tickets" },
+    "/tenants/{tenantId}/returns/{returnId}": { "schema": "SaleReturn", "description": "Linked returns and refunds" },
+    "/tenants/{tenantId}/customers/{customerId}": { "schema": "Customer", "description": "CRM profiles and Bakir Khata dues" },
+    "/tenants/{tenantId}/suppliers/{supplierId}": { "schema": "Supplier", "description": "Supplier profiles and payables" },
+    "/tenants/{tenantId}/ledgerEntries/{entryId}": { "schema": "LedgerEntry", "description": "Immutable Bakir Khata ledger" },
+    "/tenants/{tenantId}/purchaseOrders/{poId}": { "schema": "PurchaseOrder", "description": "Supplier purchase orders" },
+    "/tenants/{tenantId}/orders/{orderId}": { "schema": "Order", "description": "Omnichannel and social orders with courier fields" },
+    "/tenants/{tenantId}/accounts/{accountId}": { "schema": "Account", "description": "Double-entry Chart of Accounts" },
+    "/tenants/{tenantId}/journalEntries/{journalId}": { "schema": "JournalEntry", "description": "Immutable balanced journal entries" },
+    "/tenants/{tenantId}/auditLogs/{logId}": { "schema": "AuditLog", "description": "Immutable audit trail" }
+  }
+}

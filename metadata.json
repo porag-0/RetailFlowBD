@@ -1,0 +1,6 @@
+{
+  "name": "RetailFlow BD",
+  "description": "Multi-branch retail POS, inventory intelligence, double-entry accounting, Bangladesh payment and courier operations, and AI-assisted business analytics platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

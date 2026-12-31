@@ -1,0 +1,263 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Hind Siliguri", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Hind Siliguri", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-brand: #FF6B1A;
+  --color-brand-hover: #E8590C;
+  --color-brand-soft: #FFF1E6;
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+html[lang="bn"],
+html[lang="bn"] body {
+  font-family: "Hind Siliguri", "DM Sans", system-ui, sans-serif;
+  line-height: 1.55;
+}
+
+html[lang="bn"] h1,
+html[lang="bn"] h2,
+html[lang="bn"] h3,
+html[lang="bn"] h4,
+html[lang="bn"] .font-display {
+  font-family: "Hind Siliguri", "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Vibrant atmospheric app canvas */
+.rf-canvas {
+  background-color: #F6F8FC;
+  background-image:
+    radial-gradient(at 8% 4%, rgba(255, 107, 26, 0.08) 0px, transparent 42%),
+    radial-gradient(at 92% 6%, rgba(79, 70, 229, 0.07) 0px, transparent 42%),
+    radial-gradient(at 82% 88%, rgba(16, 185, 129, 0.07) 0px, transparent 45%),
+    radial-gradient(at 12% 92%, rgba(244, 63, 94, 0.05) 0px, transparent 40%);
+  background-attachment: fixed;
+}
+
+.dark .rf-canvas {
+  background-color: #0B101B;
+  background-image:
+    radial-gradient(at 8% 4%, rgba(255, 107, 26, 0.12) 0px, transparent 45%),
+    radial-gradient(at 92% 6%, rgba(99, 102, 241, 0.14) 0px, transparent 45%),
+    radial-gradient(at 80% 90%, rgba(16, 185, 129, 0.10) 0px, transparent 45%),
+    radial-gradient(at 14% 88%, rgba(244, 63, 94, 0.08) 0px, transparent 42%);
+  background-attachment: fixed;
+}
+
+/* Hero mesh backdrop for AuthGate */
+.rf-hero-mesh {
+  background-color: #FFF7ED;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 15% 20%, rgba(255, 107, 26, 0.24), transparent 60%),
+    radial-gradient(ellipse 65% 55% at 88% 15%, rgba(99, 102, 241, 0.20), transparent 60%),
+    radial-gradient(ellipse 70% 60% at 75% 88%, rgba(16, 185, 129, 0.20), transparent 60%),
+    radial-gradient(ellipse 55% 50% at 15% 85%, rgba(244, 63, 94, 0.14), transparent 60%);
+}
+
+.dark .rf-hero-mesh {
+  background-color: #0F172A;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 15% 20%, rgba(255, 107, 26, 0.26), transparent 62%),
+    radial-gradient(ellipse 65% 55% at 88% 15%, rgba(99, 102, 241, 0.28), transparent 62%),
+    radial-gradient(ellipse 70% 60% at 75% 88%, rgba(16, 185, 129, 0.20), transparent 62%),
+    radial-gradient(ellipse 55% 50% at 15% 85%, rgba(244, 63, 94, 0.18), transparent 62%);
+}
+
+/* Smooth compositor-only micro-interactions */
+button, a, input, select, textarea {
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform, filter;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Tactile card lift & press */
+.rf-card-hover {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.rf-card-hover:hover {
+  transform: translateY(-2px);
+}
+.rf-card-hover:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Glossy sheen hover sweep on primary gradient CTA buttons */
+.rf-btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.rf-btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.28) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  transition: transform 550ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.rf-btn-shine:hover::after {
+  transform: translateX(120%);
+}
+
+/* Entrance animations */
+@keyframes rf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rf-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rf-slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes rf-float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-page-enter {
+  animation: rf-fade-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-in {
+  animation: rf-scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drawer-in {
+  animation: rf-slide-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-slow {
+  animation: rf-float-slow 5.5s ease-in-out infinite;
+}
+
+/* Stagger helpers */
+.stagger-1 { animation-delay: 30ms; }
+.stagger-2 { animation-delay: 70ms; }
+.stagger-3 { animation-delay: 110ms; }
+.stagger-4 { animation-delay: 150ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-modal-in,
+  .animate-drawer-in,
+  .animate-float-slow {
+    animation: none !important;
+  }
+  .rf-card-hover:hover,
+  .rf-card-hover:active {
+    transform: none !important;
+  }
+  .rf-btn-shine::after {
+    display: none;
+  }
+}
+
+/* Thermal 58mm / 80mm & A4 Invoice Print Styling */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-receipt,
+  #printable-receipt * {
+    visibility: visible;
+  }
+  #printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 80mm;
+    padding: 8px;
+    margin: 0;
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: none !important;
+    box-shadow: none !important;
+    font-size: 11px;
+  }
+  #printable-receipt.print-a4 {
+    max-width: 100%;
+    padding: 24px;
+    font-size: 13px;
+  }
+  #printable-receipt.print-58 {
+    max-width: 58mm;
+    padding: 4px;
+    font-size: 10px;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Subtle scrollbar for dense tables and POS grids */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 107, 26, 0.55);
+}
